@@ -1,0 +1,59 @@
+[
+  {
+    "rules": [
+      "R1"
+    ],
+    "subject": "svc_backup",
+    "note": "7 failures, no success"
+  },
+  {
+    "rules": [
+      "R1",
+      "R2"
+    ],
+    "subject": "anita.sharma",
+    "note": "6 failures then success"
+  },
+  {
+    "rules": [
+      "R3"
+    ],
+    "subject": "203.0.113.77",
+    "note": "ports 21, 22, 25, 3389 in 60 s"
+  },
+  {
+    "rules": [
+      "R4"
+    ],
+    "subject": "api-gateway",
+    "note": "420 events in one minute"
+  },
+  {
+    "rules": [
+      "R5"
+    ],
+    "subject": "vikram.singh",
+    "note": "Pune to Frankfurt in 12 min"
+  },
+  {
+    "rules": [
+      "R6"
+    ],
+    "subject": "neha.kapoor",
+    "note": "4 IPs in 18 min"
+  },
+  {
+    "rules": [
+      "R7"
+    ],
+    "subject": "temp.contractor",
+    "note": "3 restricted files"
+  },
+  {
+    "rules": [
+      "R8"
+    ],
+    "subject": "systemd",
+    "note": "shutdown with no planned record, restart 5 min later"
+  }
+]

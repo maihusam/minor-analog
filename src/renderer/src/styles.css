@@ -1,0 +1,103 @@
+/* Only what Chakra's style props cannot express: keyframes, drag regions, scrollbars. */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--chakra-colors-lg\.lineStrong) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--chakra-colors-lg\.lineStrong);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@keyframes lg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lg-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes lg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lg-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lg-scan {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+.rise {
+  animation: lg-rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* diagonal hatching used for "not evaluated" */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--chakra-colors-lg\.lineStrong) 0 1px,
+    transparent 1px 6px
+  );
+}
+.scanning {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--chakra-colors-accent\.solid) 0 8px,
+    transparent 8px 14px
+  );
+  background-size: 28px 100%;
+  animation: lg-scan 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .scanning {
+    animation: none;
+  }
+}
+
+/* tabular figures everywhere numbers are compared */
+.num {
+  font-variant-numeric: tabular-nums;
+}

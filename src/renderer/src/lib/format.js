@@ -1,0 +1,68 @@
+import { RULE_BY_ID } from '@shared/ruleMeta.js'
+
+// All times are shown in UTC because the logs carry no zone of their own.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const p2 = (n) => String(n).padStart(2, '0')
+
+export const fmtNum = (n) => (n == null ? '-' : Number(n).toLocaleString('en-US'))
+
+export function fmtDay(t) {
+  const d = new Date(t)
+  return `${p2(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}`
+}
+export function fmtClock(t, seconds = false) {
+  const d = new Date(t)
+  return `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}${seconds ? ':' + p2(d.getUTCSeconds()) : ''}`
+}
+export const fmtStamp = (t) => `${fmtDay(t)} ${fmtClock(t, true)}`
+export const fmtStampShort = (t) => `${fmtDay(t)} · ${fmtClock(t)}`
+
+export function fmtImported(iso) {
+  const t = Date.parse(iso)
+  return `${fmtDay(t)} ${new Date(t).getUTCFullYear()}, ${fmtClock(t)}`
+}
+
+export function fmtRange(a, b) {
+  if (a == null) return ''
+  return `${fmtDay(a)} ${fmtClock(a)} → ${fmtDay(b) === fmtDay(a) ? '' : fmtDay(b) + ' '}${fmtClock(b)}`
+}
+
+export function fmtSpan(ms) {
+  if (ms < 1000) return `${Math.round(ms)} ms`
+  const s = ms / 1000
+  if (s < 60) return `${s.toFixed(s < 10 ? 1 : 0)} s`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  if (h < 48) return `${h} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim()
+  return `${Math.round(h / 24)} days`
+}
+
+export function fmtOffset(ms) {
+  if (ms <= 0) return '+0:00'
+  const s = Math.round(ms / 1000)
+  if (s < 3600) return `+${Math.floor(s / 60)}:${p2(s % 60)}`
+  return `+${Math.floor(s / 3600)}h${p2(Math.floor((s % 3600) / 60))}`
+}
+
+export const SEV = {
+  critical: { label: 'Critical', rank: 0 },
+  high: { label: 'High', rank: 1 },
+  medium: { label: 'Medium', rank: 2 },
+  low: { label: 'Low', rank: 3 }
+}
+// Chakra keeps the dot in its variable names (--chakra-colors-sev\.critical), so build them in one place.
+// Nested built-in groups (fg, bg, border) are joined with hyphens instead.
+export const cv = (token) =>
+  `var(--chakra-colors-${/^(fg|bg|border)\./.test(token) ? token.replace('.', '-') : token.replace(/\./g, '\\.')})`
+export const sevColor = (s) => cv(`sev.${s}`)
+export const sevSoft = (s) => cv(`sevbg.${s}`)
+
+export const STATUS_LABEL = { new: 'New', investigating: 'Investigating', resolved: 'Resolved' }
+
+export const ruleName = (id) => RULE_BY_ID[id]?.name ?? id
+export const ruleShort = (id) => RULE_BY_ID[id]?.short ?? id
+
+export function plural(n, one, many = `${one}s`) {
+  return `${fmtNum(n)} ${n === 1 ? one : many}`
+}

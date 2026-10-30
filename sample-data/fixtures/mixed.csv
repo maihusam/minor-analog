@@ -1,0 +1,24 @@
+Timestamp,User,ClientIP,Service,Message,EventType,DestinationPort,FilePath,Location
+2026-03-02 00:06:13,yash.thakur,10.20.27.36,firewall,Connection from 10.20.27.36 to 10.0.0.14:8443 allowed,CONNECTION,8443,,"Bhopal, IN"
+2026-03-02 00:11:23,aarav.joshi,10.20.1.10,firewall,Connection from 10.20.1.10 to 10.0.0.39:80 allowed,CONNECTION,80,,"Indore, IN"
+2026-03-02 00:29:56,rahul.khanna,10.20.13.22,firewall,Connection from 10.20.13.22 to 10.0.0.34:443 allowed,CONNECTION,443,,"Pune, IN"
+2026-03-02 00:37:07,manish.gupta,10.99.11.60,fileserver,manish.gupta opened /srv/share/hr/policy-2026.pdf,FILE_ACCESS,,/srv/share/hr/policy-2026.pdf,"Indore, IN"
+2026-03-02 00:51:49,deepak.yadav,10.20.19.28,firewall,Connection from 10.20.19.28 to 10.0.0.4:443 allowed,CONNECTION,443,,"Delhi, IN"
+2026-03-02 01:07:04,kavita.menon,10.20.14.23,fileserver,kavita.menon opened C:\Shares\Operations\shift-handover.docx,FILE_ACCESS,,C:\Shares\Operations\shift-handover.docx,"Delhi, IN"
+2026-03-02 01:32:45,pooja.desai,10.20.12.21,firewall,Connection from 10.20.12.21 to 10.0.0.8:5432 allowed,CONNECTION,5432,,"Bhopal, IN"
+2026-03-02 01:47:23,lata.chopra,10.20.26.35,firewall,Connection from 10.20.26.35 to 10.0.0.3:5432 allowed,CONNECTION,5432,,"Indore, IN"
+2026-03-02 02:14:51,sneha.iyer,10.20.10.19,firewall,Connection from 10.20.10.19 to 10.0.0.38:3306 allowed,CONNECTION,3306,,"Mumbai, IN"
+2026-03-02 02:32:16,swati.bose,10.20.20.29,firewall,Connection from 10.20.20.29 to 10.0.0.31:80 allowed,CONNECTION,80,,"Mumbai, IN"
+garbage
+2026-02-31 10:00:00,x,10.0.0.1,s,m,LOGIN_FAILED,,,
+2026-03-02 02:47:56,anita.sharma,10.99.2.51,firewall,Connection from 10.99.2.51 to 10.0.0.10:8080 allowed,CONNECTION,8080,,"Bhopal, IN"
+2026-03-02 03:18:27,isha.malhotra,10.20.24.33,firewall,Connection from 10.20.24.33 to 10.0.0.32:8080 allowed,CONNECTION,8080,,"Delhi, IN"
+2026-03-02 03:21:35,vikram.singh,10.20.3.12,firewall,Connection from 10.20.3.12 to 10.0.0.37:443 allowed,CONNECTION,443,,"Pune, IN"
+2026-03-02 03:53:11,karan.mehta,10.20.7.16,sshd,Accepted password for karan.mehta from 10.20.7.16,LOGIN_SUCCESS,,,"Bhopal, IN"
+2026-03-02 04:08:42,meera.reddy,10.20.22.31,sshd,Accepted password for meera.reddy from 10.20.22.31,LOGIN_SUCCESS,,,"Bhopal, IN"
+2026-03-02 04:21:02,isha.malhotra,10.20.24.33,firewall,Connection from 10.20.24.33 to 10.0.0.27:53 allowed,CONNECTION,53,,"Delhi, IN"
+2026-03-02 05:06:01,vikram.singh,10.20.3.12,fileserver,vikram.singh opened /srv/share/finance/invoices-march.pdf,FILE_ACCESS,,/srv/share/finance/invoices-march.pdf,"Pune, IN"
+2026-03-02 05:46:15,bhavna.shah,10.20.28.37,sshd,Accepted password for bhavna.shah from 10.20.28.37,LOGIN_SUCCESS,,,"Pune, IN"
+2026-03-02 06:12:10,isha.malhotra,10.20.24.33,sshd,Accepted password for isha.malhotra from 10.20.24.33,LOGIN_SUCCESS,,,"Delhi, IN"
+2026-03-02 06:28:41,sneha.iyer,10.99.10.59,fileserver,sneha.iyer opened C:\Shares\Operations\shift-handover.docx,FILE_ACCESS,,C:\Shares\Operations\shift-handover.docx,"Mumbai, IN"
+2026-03-03 10:00:00,x,10.0.0.1,s,m,CONNECTION,99999,,

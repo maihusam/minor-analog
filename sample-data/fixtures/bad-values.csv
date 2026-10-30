@@ -1,0 +1,4 @@
+Timestamp,User,ClientIP,Service,Message,EventType,DestinationPort,FilePath,Location
+not-a-date,bob,10.0.0.1,sshd,hello,LOGIN_FAILED,,,
+2026-03-02 09:00:00,bob,10.0.0.1,sshd,hello,,,,
+2026-13-45 99:99:99,bob,10.0.0.1,sshd,hello,LOGIN_FAILED,,,
