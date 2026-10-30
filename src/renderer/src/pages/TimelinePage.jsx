@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Box, Flex, Text } from '@chakra-ui/react'
-import { Minimize2 } from 'lucide-react'
+import { Button, Card, EmptyState, Stack, Text, VStack } from '@chakra-ui/react'
+import { Minimize2, MousePointerClick } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { Timeline } from '../charts/Timeline.jsx'
-import { Btn, Eyebrow } from '../components/ui.jsx'
+import { PageHeader } from '../components/common.jsx'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
 import { fmtNum, fmtRange } from '../lib/format.js'
@@ -37,31 +37,29 @@ export default function TimelinePage() {
   const visible = data.buckets.reduce((n, b) => n + b.n, 0)
 
   return (
-    <Flex direction="column" h="100%" minH="0">
-      <Box px="44px" pt="30px" pb="14px" flex="none">
-        <Flex justify="space-between" align="flex-end" gap="6" wrap="wrap">
-          <Box>
-            <Eyebrow>Timeline</Eyebrow>
-            <Text as="h1" fontFamily="heading" fontSize="34px" letterSpacing="-0.02em" mt="6px">
-              {range ? 'Zoomed in' : 'The whole file'}
-            </Text>
-            <Text fontFamily="mono" fontSize="12px" color="fg.muted" mt="4px">
-              {fmtRange(data.from, data.to)} UTC · {fmtNum(visible)} events · {data.alerts.length}{' '}
-              alerts
-            </Text>
-          </Box>
-          <Flex align="center" gap="14px">
-            <Text fontSize="12.5px" color="fg.subtle">
-              {range ? 'Double-click the chart to reset' : 'Drag across the chart to zoom'}
-            </Text>
-            {range && (
-              <Btn size="sm" icon={<Minimize2 size={13} />} onClick={() => setRange(null)}>
-                Whole file
-              </Btn>
-            )}
-          </Flex>
-        </Flex>
-        <Box mt="22px" pt="6px" borderTopWidth="1px" borderColor="lg.line">
+    <Stack gap="6" p="6">
+      <PageHeader
+        title="Timeline"
+        description={`${fmtRange(data.from, data.to)} UTC · ${fmtNum(visible)} events · ${data.alerts.length} alerts`}
+      >
+        {range && (
+          <Button variant="outline" size="sm" onClick={() => setRange(null)}>
+            <Minimize2 size={14} />
+            Show whole file
+          </Button>
+        )}
+      </PageHeader>
+
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>{range ? 'Zoomed in' : 'The whole file'}</Card.Title>
+          <Card.Description>
+            {range
+              ? 'Double-click the chart to reset. Dashed boxes are incidents.'
+              : 'Drag across the chart to zoom. Dashed boxes are incidents: alerts that share evidence or the same subject.'}
+          </Card.Description>
+        </Card.Header>
+        <Card.Body>
           <Timeline
             data={data}
             variant="full"
@@ -70,41 +68,28 @@ export default function TimelinePage() {
             zoomed={!!range}
             onZoom={(a, b) => setRange(a == null ? null : { from: a, to: b })}
           />
-        </Box>
-      </Box>
+        </Card.Body>
+      </Card.Root>
 
-      <Box
-        flex="1"
-        minH="0"
-        overflowY="auto"
-        borderTopWidth="1px"
-        borderColor="lg.line"
-        bg="lg.panel"
-      >
-        {selected ? (
+      {selected ? (
+        <Card.Root>
           <AlertDetail alertId={selected} />
-        ) : (
-          <Flex
-            h="100%"
-            minH="140px"
-            align="center"
-            justify="center"
-            direction="column"
-            gap="6px"
-            color="fg.subtle"
-            textAlign="center"
-            px="20px"
-          >
-            <Text fontFamily="heading" fontSize="20px" color="fg.muted">
-              Select a mark to read the alert
-            </Text>
-            <Text fontSize="13px">
-              Shaded boxes with dashed outlines are incidents: alerts that share evidence or the
-              same subject.
-            </Text>
-          </Flex>
-        )}
-      </Box>
-    </Flex>
+        </Card.Root>
+      ) : (
+        <EmptyState.Root size="sm">
+          <EmptyState.Content>
+            <EmptyState.Indicator>
+              <MousePointerClick />
+            </EmptyState.Indicator>
+            <VStack textAlign="center">
+              <EmptyState.Title>Select a mark to read the alert</EmptyState.Title>
+              <EmptyState.Description>
+                <Text>Click any bar in the rule lanes above to see its details here.</Text>
+              </EmptyState.Description>
+            </VStack>
+          </EmptyState.Content>
+        </EmptyState.Root>
+      )}
+    </Stack>
   )
 }

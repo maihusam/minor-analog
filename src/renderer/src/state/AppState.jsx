@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the hook and its provider belong together */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api.js'
+import { toaster } from '../components/toaster.jsx'
 
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
@@ -20,6 +21,7 @@ const safeSet = (k, v) => {
   }
 }
 
+const TOAST_TYPE = { info: 'info', ok: 'success', error: 'error' }
 const IDLE = { phase: 'idle', stage: null, result: null, error: null, stageTimes: {} }
 
 export function AppStateProvider({ children }) {
@@ -31,21 +33,21 @@ export function AppStateProvider({ children }) {
   const [settings, setSettings] = useState(null)
   const [run, setRun] = useState(IDLE)
   const [explain, setExplain] = useState(null)
-  const [toasts, setToasts] = useState([])
 
   const activeRef = useRef(activeId)
   activeRef.current = activeId
 
   // ---- toasts -------------------------------------------------------------
-  const dismissToast = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), [])
-  const toast = useCallback(
-    (t) => {
-      const id = Math.random().toString(36).slice(2)
-      setToasts((list) => [...list.slice(-3), { id, tone: 'info', ...t }])
-      setTimeout(() => dismissToast(id), t.duration ?? 5200)
-    },
-    [dismissToast]
-  )
+  const toast = useCallback((t) => {
+    toaster.create({
+      title: t.title,
+      description: t.body,
+      type: TOAST_TYPE[t.tone] || 'info',
+      action: t.action,
+      duration: t.duration ?? 5200,
+      closable: true
+    })
+  }, [])
 
   // ---- data ---------------------------------------------------------------
   const refreshImports = useCallback(async () => {
@@ -212,7 +214,6 @@ export function AppStateProvider({ children }) {
       settings,
       run,
       explain,
-      toasts,
       setActive,
       refreshImports,
       refreshActive,
@@ -222,8 +223,7 @@ export function AppStateProvider({ children }) {
       resetRun,
       removeImport,
       updateAlert,
-      toast,
-      dismissToast
+      toast
     }),
     [
       imports,
@@ -234,7 +234,6 @@ export function AppStateProvider({ children }) {
       settings,
       run,
       explain,
-      toasts,
       setActive,
       refreshImports,
       refreshActive,
@@ -244,8 +243,7 @@ export function AppStateProvider({ children }) {
       resetRun,
       removeImport,
       updateAlert,
-      toast,
-      dismissToast
+      toast
     ]
   )
 

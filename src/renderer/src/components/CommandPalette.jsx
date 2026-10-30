@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, chakra, Dialog, Flex, Portal, Text } from '@chakra-ui/react'
+import {
+  Badge,
+  Box,
+  CloseButton,
+  Dialog,
+  Flex,
+  HStack,
+  Input,
+  InputGroup,
+  Kbd,
+  Portal,
+  Stack,
+  Text
+} from '@chakra-ui/react'
 import { useTheme } from 'next-themes'
-import { CornerDownLeft, FileDown, FileUp, Moon, Search, Sparkles } from 'lucide-react'
+import { FileDown, FileUp, Moon, Search, Sparkles } from 'lucide-react'
 import { useApp } from '../state/AppState.jsx'
 import { exportReport } from '../lib/actions.js'
-import { Kbd, SeverityMark } from './ui.jsx'
 import { NAV } from '../lib/nav.js'
-import { fmtImported, fmtNum } from '../lib/format.js'
+import { fmtImported, fmtNum, SEV } from '../lib/format.js'
 
 export function CommandPalette({ open, onClose }) {
   const { alerts, imports, activeId, setActive, startImport, toast } = useApp()
@@ -147,155 +159,113 @@ export function CommandPalette({ open, onClose }) {
       open={open}
       onOpenChange={(e) => !e.open && onClose()}
       placement="top"
-      motionPreset="slide-in-top"
       lazyMount
       unmountOnExit
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.600" />
+        <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content
-            mt="12vh"
-            w="640px"
-            maxW="92vw"
-            bg="lg.raised"
-            borderWidth="1px"
-            borderColor="lg.lineStrong"
-            rounded="xl"
-            boxShadow="0 30px 80px rgba(0,0,0,.5)"
-            overflow="hidden"
-            color="fg"
-          >
-            <Dialog.Title
-              position="absolute"
-              w="1px"
-              h="1px"
-              overflow="hidden"
-              style={{ clip: 'rect(0 0 0 0)' }}
-            >
-              Command palette
-            </Dialog.Title>
-            <Flex
-              align="center"
-              gap="12px"
-              px="18px"
-              h="54px"
-              borderBottomWidth="1px"
-              borderColor="lg.line"
-            >
-              <Search size={17} />
-              <chakra.input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={onKey}
-                placeholder="Search alerts, pages and actions"
-                aria-label="Search"
-                flex="1"
-                bg="transparent"
-                outline="none"
-                fontSize="16px"
-                _placeholder={{ color: 'fg.subtle' }}
-              />
-              <Kbd>Esc</Kbd>
-            </Flex>
-            <Box ref={listRef} maxH="min(52vh, 440px)" overflowY="auto" py="6px" role="listbox">
-              {shown.length === 0 && (
-                <Text p="26px" textAlign="center" color="fg.muted" fontSize="14px">
-                  Nothing matches “{query}”.
-                </Text>
-              )}
-              {shown.map((item, i) => {
-                const header = item.group !== lastGroup
-                lastGroup = item.group
-                const on = i === index
-                return (
-                  <Box key={item.id}>
-                    {header && (
-                      <Text
-                        px="18px"
-                        pt="10px"
-                        pb="4px"
-                        fontFamily="mono"
-                        fontSize="10.5px"
-                        letterSpacing="0.1em"
-                        textTransform="uppercase"
-                        color="fg.subtle"
-                      >
-                        {item.group}
-                      </Text>
-                    )}
-                    <chakra.button
-                      role="option"
-                      aria-selected={on}
-                      data-active={on}
-                      onMouseMove={() => setIndex(i)}
-                      onClick={item.run}
-                      w="calc(100% - 12px)"
-                      mx="6px"
-                      display="flex"
-                      alignItems="center"
-                      gap="12px"
-                      px="12px"
-                      py="9px"
-                      rounded="md"
-                      textAlign="left"
-                      bg={on ? 'lg.sunken' : 'transparent'}
-                    >
-                      <Box
-                        w="16px"
-                        display="flex"
-                        justifyContent="center"
-                        color={on ? 'fg' : 'fg.muted'}
-                      >
-                        {item.severity ? (
-                          <SeverityMark severity={item.severity} size={11} />
-                        ) : item.Icon ? (
-                          <item.Icon size={15} strokeWidth={1.7} />
-                        ) : null}
-                      </Box>
-                      <Box flex="1" minW="0">
-                        <Text fontSize="14px" truncate>
-                          {item.label}
-                        </Text>
-                        {item.sub && (
-                          <Text fontFamily="mono" fontSize="11.5px" color="fg.subtle" truncate>
-                            {item.sub}
+          <Dialog.Content maxW="xl">
+            <Dialog.Header>
+              <Dialog.Title>Search</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body>
+              <Stack gap="3">
+                <InputGroup startElement={<Search size={16} />}>
+                  <Input
+                    autoFocus
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={onKey}
+                    placeholder="Search alerts, pages and actions"
+                    aria-label="Search"
+                  />
+                </InputGroup>
+                <Box ref={listRef} maxH="80" overflowY="auto" role="listbox">
+                  {shown.length === 0 && (
+                    <Text py="6" textAlign="center" color="fg.muted">
+                      Nothing matches “{query}”.
+                    </Text>
+                  )}
+                  {shown.map((item, i) => {
+                    const header = item.group !== lastGroup
+                    lastGroup = item.group
+                    const on = i === index
+                    return (
+                      <Box key={item.id}>
+                        {header && (
+                          <Text
+                            px="2"
+                            pt="3"
+                            pb="1"
+                            fontSize="xs"
+                            fontWeight="semibold"
+                            color="fg.muted"
+                            textTransform="uppercase"
+                          >
+                            {item.group}
                           </Text>
                         )}
+                        <Flex
+                          as="button"
+                          role="option"
+                          aria-selected={on}
+                          data-active={on}
+                          onMouseMove={() => setIndex(i)}
+                          onClick={item.run}
+                          w="full"
+                          align="center"
+                          gap="3"
+                          px="2"
+                          py="2"
+                          rounded="md"
+                          textAlign="left"
+                          bg={on ? 'bg.muted' : 'transparent'}
+                        >
+                          <Box w="5" display="flex" justifyContent="center" color="fg.muted">
+                            {item.severity ? (
+                              <Badge colorPalette={SEV[item.severity].palette} size="xs">
+                                {SEV[item.severity].label[0]}
+                              </Badge>
+                            ) : item.Icon ? (
+                              <item.Icon size={16} />
+                            ) : null}
+                          </Box>
+                          <Box flex="1" minW="0">
+                            <Text truncate>{item.label}</Text>
+                            {item.sub && (
+                              <Text fontSize="xs" color="fg.muted" truncate>
+                                {item.sub}
+                              </Text>
+                            )}
+                          </Box>
+                          {item.hint && (
+                            <Text fontSize="xs" color="fg.muted">
+                              {item.hint}
+                            </Text>
+                          )}
+                        </Flex>
                       </Box>
-                      {item.hint && (
-                        <Text fontFamily="mono" fontSize="11px" color="fg.subtle">
-                          {item.hint}
-                        </Text>
-                      )}
-                      {on && <CornerDownLeft size={13} />}
-                    </chakra.button>
-                  </Box>
-                )
-              })}
-            </Box>
-            <Flex
-              gap="18px"
-              px="18px"
-              h="36px"
-              align="center"
-              borderTopWidth="1px"
-              borderColor="lg.line"
-              fontSize="12px"
-              color="fg.subtle"
-            >
-              <Flex gap="6px" align="center">
+                    )
+                  })}
+                </Box>
+              </Stack>
+            </Dialog.Body>
+            <Dialog.Footer justifyContent="flex-start" color="fg.muted" fontSize="sm">
+              <HStack gap="1">
                 <Kbd>↑</Kbd>
                 <Kbd>↓</Kbd> move
-              </Flex>
-              <Flex gap="6px" align="center">
+              </HStack>
+              <HStack gap="1">
                 <Kbd>↵</Kbd> open
-              </Flex>
-              <Flex gap="6px" align="center">
+              </HStack>
+              <HStack gap="1">
                 <Kbd>Esc</Kbd> close
-              </Flex>
-            </Flex>
+              </HStack>
+            </Dialog.Footer>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" />
+            </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>

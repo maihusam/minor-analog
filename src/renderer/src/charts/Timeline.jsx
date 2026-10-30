@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Box, Flex, Text } from '@chakra-ui/react'
+import { Badge, Box, Flex, Text } from '@chakra-ui/react'
 import { RULE_META } from '@shared/ruleMeta.js'
 import {
   cv,
@@ -31,7 +31,7 @@ const DAY = 86400e3
 
 const LAYOUT = {
   compact: { padL: 40, padR: 12, hist: 56, lane: 16, axis: 24, markMin: 6 },
-  full: { padL: 176, padR: 20, hist: 128, lane: 28, axis: 30, markMin: 10 }
+  full: { padL: 216, padR: 20, hist: 128, lane: 28, axis: 30, markMin: 10 }
 }
 
 function useWidth(ref) {
@@ -170,8 +170,8 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   y={geo.top}
                   width={x2 - x1}
                   height={geo.height - geo.top - L.axis + 4}
-                  fill={cv('accent.soft')}
-                  stroke={cv('accent.solid')}
+                  fill={cv('blue.subtle')}
+                  stroke={cv('blue.solid')}
                   strokeOpacity="0.35"
                   strokeDasharray="3 3"
                 />
@@ -179,12 +179,12 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   <text
                     x={x1 + 4}
                     y={geo.top + 10}
-                    fontFamily="var(--chakra-fonts-mono)"
-                    fontSize="10"
-                    letterSpacing="1"
-                    fill={cv('accent.solid')}
+                    fontFamily="var(--chakra-fonts-body)"
+                    fontSize="11"
+                    fontWeight="600"
+                    fill={cv('blue.solid')}
                   >
-                    INC {inc.id}
+                    Incident {inc.id}
                   </text>
                 )}
               </g>
@@ -202,7 +202,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   y={geo.top + L.hist - h}
                   width={barW}
                   height={h}
-                  fill={cv('lg.bar')}
+                  fill={cv('bg.emphasized')}
                   rx="0.5"
                 />
               )
@@ -212,25 +212,24 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
               x2={width - L.padR}
               y1={geo.top + L.hist + 0.5}
               y2={geo.top + L.hist + 0.5}
-              stroke={cv('lg.lineStrong')}
+              stroke={cv('border.emphasized')}
             />
             {variant === 'full' && (
               <text
                 x={L.padL - 14}
                 y={geo.top + 11}
                 textAnchor="end"
-                fontFamily="var(--chakra-fonts-mono)"
-                fontSize="10"
-                letterSpacing="1"
+                fontFamily="var(--chakra-fonts-body)"
+                fontSize="11"
                 fill={cv('fg.subtle')}
               >
-                EVENTS
+                Events
               </text>
             )}
             {variant === 'full' && (
               <text
                 x={L.padL - 14}
-                y={geo.top + 24}
+                y={geo.top + 28}
                 textAnchor="end"
                 fontFamily="var(--chakra-fonts-body)"
                 fontSize="11"
@@ -253,7 +252,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                     y={y}
                     width={geo.innerW}
                     height={L.lane}
-                    fill={cv('lg.sunken')}
+                    fill={cv('bg.muted')}
                     opacity="0.55"
                   />
                 )}
@@ -261,7 +260,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   x={variant === 'full' ? L.padL - 14 : L.padL - 8}
                   y={y + L.lane / 2 + 3.5}
                   textAnchor="end"
-                  fontFamily="var(--chakra-fonts-mono)"
+                  fontFamily="var(--chakra-fonts-body)"
                   fontSize={variant === 'full' ? 11 : 9.5}
                   fill={on ? cv('fg') : cv('fg.subtle')}
                   fontWeight={on ? 600 : 400}
@@ -283,14 +282,14 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                     x2={x}
                     y1={geo.top}
                     y2={geo.height - L.axis + 4}
-                    stroke={cv('lg.line')}
+                    stroke={cv('border')}
                     strokeDasharray={tk.strong ? '0' : '1 4'}
                   />
                   <text
                     x={x}
                     y={geo.height - 8}
                     textAnchor="middle"
-                    fontFamily="var(--chakra-fonts-mono)"
+                    fontFamily="var(--chakra-fonts-body)"
                     fontSize="10.5"
                     fontWeight={tk.strong ? 600 : 400}
                     fill={tk.strong ? cv('fg') : cv('fg.subtle')}
@@ -392,7 +391,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                 x={Math.min(Math.max(hover.x - 44, 2), width - 90) + 44}
                 y={geo.height - 10}
                 textAnchor="middle"
-                fontFamily="var(--chakra-fonts-mono)"
+                fontFamily="var(--chakra-fonts-body)"
                 fontSize="10.5"
                 fill={cv('fg.inverted')}
               >
@@ -423,32 +422,23 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
           zIndex={3}
           left={`${Math.min(Math.max(tip.x + 12, 8), Math.max(width - 270, 8))}px`}
           top={`${geo.lanesTop + LANES.indexOf(tip.alert.ruleId) * L.lane + L.lane + 6}px`}
-          w="260px"
-          bg="lg.raised"
+          w="64"
+          bg="bg.panel"
           borderWidth="1px"
-          borderColor="lg.lineStrong"
           rounded="md"
-          p="10px 12px"
-          boxShadow="0 8px 24px rgba(0,0,0,.28)"
+          p="3"
+          shadow="md"
         >
-          <Flex align="center" gap="2" color={`sev.${tip.alert.severity}`} mb="2px">
-            <Text
-              fontFamily="mono"
-              fontSize="10.5px"
-              fontWeight="600"
-              letterSpacing="0.1em"
-              textTransform="uppercase"
-            >
-              {SEV[tip.alert.severity].label} · {tip.alert.ruleId}
-            </Text>
-          </Flex>
-          <Text fontSize="13px" fontWeight="550" lineHeight="1.3">
+          <Badge colorPalette={SEV[tip.alert.severity].palette} mb="1">
+            {SEV[tip.alert.severity].label} · {tip.alert.ruleId}
+          </Badge>
+          <Text fontSize="sm" fontWeight="medium">
             {tip.alert.title}
           </Text>
-          <Text fontFamily="mono" fontSize="11px" color="fg.muted" mt="4px">
+          <Text fontSize="xs" color="fg.muted" mt="1">
             {ruleName(tip.alert.ruleId)}
           </Text>
-          <Text fontFamily="mono" fontSize="11px" color="fg.subtle">
+          <Text fontSize="xs" color="fg.muted">
             {fmtStamp(tip.alert.firstT)} UTC
           </Text>
         </Box>
@@ -460,8 +450,8 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
           inset="0"
           align="center"
           justify="center"
-          color="fg.subtle"
-          fontSize="13px"
+          color="fg.muted"
+          fontSize="sm"
         >
           No events in this range
         </Flex>

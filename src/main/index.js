@@ -8,7 +8,6 @@ import { registerIpc } from './ipc.js'
 let mainWindow = null
 
 function createWindow() {
-  const dark = true // the app starts dark; the renderer switches the title bar if the theme changes
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 880,
@@ -16,9 +15,6 @@ function createWindow() {
     minHeight: 700,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: dark ? '#0f0f0e' : '#f2eee4',
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0f0f0e', symbolColor: '#ece8dd', height: 44 },
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -44,7 +40,7 @@ if (process.env.LOGGUARD_USERDATA) app.setPath('userData', process.env.LOGGUARD_
 
 app.whenReady().then(async () => {
   app.setAppUserModelId('com.logguard.app')
-  nativeTheme.themeSource = 'dark'
+  nativeTheme.themeSource = 'light'
 
   const db = openDb(join(app.getPath('userData'), 'logguard.db'))
   registerIpc({ db, getWindow: () => mainWindow })

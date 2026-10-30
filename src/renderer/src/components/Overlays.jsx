@@ -1,90 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, chakra, Flex, Text } from '@chakra-ui/react'
-import { Check, CircleAlert, Info, X } from 'lucide-react'
+import { Center, Heading, Stack, Text } from '@chakra-ui/react'
+import { FileUp } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
-import { Eyebrow } from './ui.jsx'
-
-const TONE = {
-  info: { color: 'fg.muted', Icon: Info },
-  ok: { color: 'sev.medium', Icon: Check },
-  error: { color: 'sev.critical', Icon: CircleAlert }
-}
-
-export function Toasts() {
-  const { toasts, dismissToast } = useApp()
-  return (
-    <Flex
-      position="fixed"
-      right="18px"
-      bottom="18px"
-      direction="column"
-      gap="8px"
-      zIndex={2000}
-      aria-live="polite"
-      maxW="420px"
-    >
-      {toasts.map((t) => {
-        const { color, Icon } = TONE[t.tone] || TONE.info
-        return (
-          <Flex
-            key={t.id}
-            role="status"
-            gap="12px"
-            align="flex-start"
-            p="12px 14px"
-            bg="lg.raised"
-            borderWidth="1px"
-            borderColor="lg.lineStrong"
-            borderLeftWidth="3px"
-            borderLeftColor={color}
-            rounded="md"
-            boxShadow="0 10px 30px rgba(0,0,0,.35)"
-            style={{ animation: 'lg-slide-in .22s cubic-bezier(.2,.7,.2,1) both' }}
-          >
-            <Box color={color} mt="2px">
-              <Icon size={16} />
-            </Box>
-            <Box flex="1" minW="0">
-              <Text fontSize="13px" fontWeight="600">
-                {t.title}
-              </Text>
-              {t.body && (
-                <Text fontSize="12.5px" color="fg.muted" mt="2px" wordBreak="break-word">
-                  {t.body}
-                </Text>
-              )}
-              {t.action && (
-                <chakra.button
-                  mt="6px"
-                  fontSize="12.5px"
-                  fontWeight="600"
-                  color="accent.solid"
-                  textDecoration="underline"
-                  textUnderlineOffset="3px"
-                  onClick={() => {
-                    t.action.onClick()
-                    dismissToast(t.id)
-                  }}
-                >
-                  {t.action.label}
-                </chakra.button>
-              )}
-            </Box>
-            <chakra.button
-              aria-label="Dismiss"
-              color="fg.subtle"
-              _hover={{ color: 'fg' }}
-              onClick={() => dismissToast(t.id)}
-            >
-              <X size={14} />
-            </chakra.button>
-          </Flex>
-        )
-      })}
-    </Flex>
-  )
-}
 
 /** Full-window drop target: a CSV dropped anywhere starts an import. */
 export function DropOverlay({ onImported }) {
@@ -143,36 +61,22 @@ export function DropOverlay({ onImported }) {
 
   if (!over) return null
   return (
-    <Flex
-      position="fixed"
-      inset="0"
-      zIndex={1900}
-      align="center"
-      justify="center"
-      bg="lg.canvas"
-      opacity={0.96}
-      pointerEvents="none"
-      p="28px"
-    >
-      <Flex
-        w="100%"
-        h="100%"
-        align="center"
-        justify="center"
-        direction="column"
-        gap="10px"
+    <Center position="fixed" inset="0" zIndex="overlay" bg="bg/90" p="6" pointerEvents="none">
+      <Center
+        w="full"
+        h="full"
         borderWidth="2px"
         borderStyle="dashed"
-        borderColor="accent.solid"
-        rounded="xl"
-        bg="accent.soft"
+        borderColor="blue.solid"
+        rounded="lg"
+        bg="blue.subtle"
       >
-        <Eyebrow color="accent.solid">CSV log file</Eyebrow>
-        <Text fontFamily="heading" fontSize="52px" letterSpacing="-0.02em">
-          Drop to analyse
-        </Text>
-        <Text color="fg.muted">Everything is processed on this computer.</Text>
-      </Flex>
-    </Flex>
+        <Stack align="center" gap="2">
+          <FileUp size={40} />
+          <Heading size="2xl">Drop to analyse</Heading>
+          <Text color="fg.muted">Everything is processed on this computer.</Text>
+        </Stack>
+      </Center>
+    </Center>
   )
 }

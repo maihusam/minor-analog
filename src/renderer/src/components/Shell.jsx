@@ -1,291 +1,183 @@
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import { Box, chakra, Flex, Popover, Portal, Text, Tooltip } from '@chakra-ui/react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  Badge,
+  Box,
+  Button,
+  Checkbox,
+  Code,
+  Flex,
+  Heading,
+  HStack,
+  IconButton,
+  Kbd,
+  Menu,
+  Popover,
+  Portal,
+  RadioGroup,
+  Spacer,
+  Spinner,
+  Stack,
+  Status,
+  Text
+} from '@chakra-ui/react'
 import { useTheme } from 'next-themes'
-import { Check, ChevronDown, FileUp, Moon, RotateCw, Search, Sun } from 'lucide-react'
+import {
+  Check,
+  ChevronsUpDown,
+  FileUp,
+  Moon,
+  RotateCw,
+  Search,
+  ShieldCheck,
+  Sun
+} from 'lucide-react'
 import { api } from '../lib/api.js'
 import { NAV } from '../lib/nav.js'
 import { useApp } from '../state/AppState.jsx'
-import { Btn, Eyebrow, IconBtn, Kbd, Spinner } from './ui.jsx'
-import { cv, fmtImported, fmtNum } from '../lib/format.js'
+import { fmtImported, fmtNum } from '../lib/format.js'
 
-function Logo() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="LogGuard">
-      <rect
-        x="1.5"
-        y="1.5"
-        width="23"
-        height="23"
-        rx="5"
-        fill="none"
-        stroke={cv('fg')}
-        strokeWidth="1.6"
-      />
-      <rect x="6" y="7" width="9" height="2.4" rx="1" fill={cv('fg')} />
-      <rect x="6" y="11.8" width="14" height="2.4" rx="1" fill={cv('accent.solid')} />
-      <rect x="6" y="16.6" width="7" height="2.4" rx="1" fill={cv('fg')} />
-    </svg>
-  )
-}
-
-export function Rail() {
+export function Sidebar() {
   const { alerts } = useApp()
+  const { pathname } = useLocation()
+  const { resolvedTheme, setTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
   const openNew = alerts.filter(
     (a) => a.status === 'new' && (a.severity === 'critical' || a.severity === 'high')
   ).length
-  const { resolvedTheme, setTheme } = useTheme()
-  const dark = resolvedTheme !== 'light'
 
   return (
     <Flex
       as="nav"
       aria-label="Main"
       direction="column"
-      align="center"
-      w="76px"
+      w="60"
       flex="none"
+      bg="bg.subtle"
       borderRightWidth="1px"
-      borderColor="lg.line"
-      bg="lg.canvas"
     >
-      <Flex className="drag" h="44px" w="100%" align="center" justify="center">
-        <Logo />
-      </Flex>
-      <Flex direction="column" gap="2px" mt="14px" w="100%" px="8px">
-        {NAV.map(({ to, label, icon: Icon, end }) => (
-          <Tooltip.Root key={to} openDelay={500} positioning={{ placement: 'right' }}>
-            <Tooltip.Trigger asChild>
-              <chakra.a asChild>
-                <NavLink to={to} end={end}>
-                  <Flex
-                    direction="column"
-                    align="center"
-                    gap="4px"
-                    py="9px"
-                    rounded="md"
-                    position="relative"
-                    color="fg.subtle"
-                    transition="background .12s, color .12s"
-                    _hover={{ color: 'fg', bg: 'lg.sunken' }}
-                    css={{
-                      'a[aria-current="page"] &': { color: cv('fg'), background: cv('lg.sunken') }
-                    }}
-                  >
-                    <Box position="relative">
-                      <Icon size={19} strokeWidth={1.6} />
-                      {to === '/alerts' && openNew > 0 && (
-                        <Box
-                          position="absolute"
-                          top="-5px"
-                          right="-9px"
-                          minW="15px"
-                          h="15px"
-                          px="4px"
-                          rounded="full"
-                          bg="accent.solid"
-                          color="accent.contrast"
-                          fontFamily="mono"
-                          fontSize="9.5px"
-                          fontWeight="700"
-                          display="flex"
-                          alignItems="center"
-                          justifyContent="center"
-                        >
-                          {openNew}
-                        </Box>
-                      )}
-                    </Box>
-                    <Text
-                      fontFamily="mono"
-                      fontSize="9.5px"
-                      letterSpacing="0.08em"
-                      textTransform="uppercase"
-                    >
-                      {label}
-                    </Text>
-                  </Flex>
-                </NavLink>
-              </chakra.a>
-            </Tooltip.Trigger>
-            <Portal>
-              <Tooltip.Positioner>
-                <Tooltip.Content
-                  bg="fg"
-                  color="fg.inverted"
-                  fontSize="12px"
-                  px="8px"
-                  py="4px"
-                  rounded="sm"
-                >
-                  {label}
-                </Tooltip.Content>
-              </Tooltip.Positioner>
-            </Portal>
-          </Tooltip.Root>
-        ))}
-      </Flex>
-      <Box flex="1" />
-      <Box pb="14px">
-        <IconBtn
-          label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+      <HStack gap="2" px="5" h="14" borderBottomWidth="1px">
+        <ShieldCheck size={22} />
+        <Heading size="md">LogGuard</Heading>
+      </HStack>
+
+      <Stack gap="1" p="3" flex="1">
+        {NAV.map(({ to, label, icon: Icon, end }) => {
+          const active = end ? pathname === to : pathname.startsWith(to)
+          return (
+            <Button
+              key={to}
+              asChild
+              variant={active ? 'subtle' : 'ghost'}
+              colorPalette={active ? 'blue' : 'gray'}
+              justifyContent="flex-start"
+              w="full"
+            >
+              <NavLink to={to} aria-current={active ? 'page' : undefined}>
+                <Icon size={16} />
+                {label}
+                {to === '/alerts' && openNew > 0 && (
+                  <Badge colorPalette="red" variant="solid" ml="auto">
+                    {openNew}
+                  </Badge>
+                )}
+              </NavLink>
+            </Button>
+          )
+        })}
+      </Stack>
+
+      <HStack p="3" borderTopWidth="1px" justify="space-between">
+        <Text fontSize="sm" color="fg.muted">
+          {dark ? 'Dark mode' : 'Light mode'}
+        </Text>
+        <IconButton
+          aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+          variant="ghost"
+          size="sm"
           onClick={() => setTheme(dark ? 'light' : 'dark')}
         >
-          {dark ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
-        </IconBtn>
-      </Box>
+          {dark ? <Sun size={16} /> : <Moon size={16} />}
+        </IconButton>
+      </HStack>
     </Flex>
   )
-}
-
-const popoverContent = {
-  bg: 'lg.raised',
-  borderWidth: '1px',
-  borderColor: 'lg.lineStrong',
-  rounded: 'lg',
-  boxShadow: '0 16px 40px rgba(0,0,0,.35)',
-  color: 'fg',
-  outline: 'none'
 }
 
 function ImportSelector() {
   const { imports, active, setActive } = useApp()
   const nav = useNavigate()
-  const [open, setOpen] = useState(false)
 
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(e) => setOpen(e.open)}
-      positioning={{ placement: 'bottom-start', gutter: 6 }}
-      lazyMount
-      unmountOnExit
+    <Menu.Root
+      positioning={{ placement: 'bottom-start' }}
+      onSelect={({ value }) => {
+        if (value === 'import') nav('/import')
+        else setActive(Number(value))
+      }}
     >
-      <Popover.Trigger asChild>
-        <chakra.button
-          className="no-drag"
-          display="flex"
-          alignItems="center"
-          gap="10px"
-          h="34px"
-          pl="10px"
-          pr="8px"
-          rounded="sm"
-          borderWidth="1px"
-          borderColor="transparent"
-          _hover={{ bg: 'lg.sunken', borderColor: 'lg.line' }}
-          maxW="460px"
-          textAlign="left"
-        >
-          <Eyebrow>Case</Eyebrow>
-          <Text fontFamily="mono" fontSize="12.5px" fontWeight="500" truncate>
+      <Menu.Trigger asChild>
+        <Button variant="outline" size="sm" maxW="md">
+          <Text color="fg.muted">Case</Text>
+          <Text truncate fontWeight="medium">
             {active ? active.filename : 'No file imported'}
           </Text>
           {active && (
-            <Text
-              className="num"
-              fontFamily="mono"
-              fontSize="11.5px"
-              color="fg.subtle"
-              whiteSpace="nowrap"
-            >
-              {fmtNum(active.rowCount)} rows · {active.alertCount} alerts
+            <Text color="fg.muted" whiteSpace="nowrap">
+              {fmtNum(active.rowCount)} rows
             </Text>
           )}
-          <ChevronDown size={14} />
-        </chakra.button>
-      </Popover.Trigger>
+          <ChevronsUpDown size={14} />
+        </Button>
+      </Menu.Trigger>
       <Portal>
-        <Popover.Positioner>
-          <Popover.Content w="440px" {...popoverContent}>
-            <Popover.Body p="6px">
-              <Box maxH="320px" overflowY="auto">
-                {(imports || []).map((i) => (
-                  <chakra.button
-                    key={i.id}
-                    w="100%"
-                    textAlign="left"
-                    display="flex"
-                    alignItems="center"
-                    gap="10px"
-                    px="10px"
-                    py="8px"
-                    rounded="md"
-                    _hover={{ bg: 'lg.sunken' }}
-                    onClick={() => {
-                      setActive(i.id)
-                      setOpen(false)
-                    }}
-                  >
-                    <Box w="14px" flex="none">
-                      {i.id === active?.id && <Check size={14} />}
-                    </Box>
-                    <Box flex="1" minW="0">
-                      <Text fontFamily="mono" fontSize="12.5px" truncate>
-                        {i.filename}
-                      </Text>
-                      <Text fontSize="11.5px" color="fg.subtle">
-                        {fmtImported(i.importedAt)} UTC · {fmtNum(i.rowCount)} rows
-                      </Text>
-                    </Box>
-                    <Text
-                      className="num"
-                      fontFamily="mono"
-                      fontSize="12px"
-                      color={i.criticalCount ? 'sev.critical' : 'fg.muted'}
-                    >
-                      {i.alertCount}
-                    </Text>
-                  </chakra.button>
-                ))}
-                {imports && imports.length === 0 && (
-                  <Text p="10px" fontSize="13px" color="fg.muted">
-                    Nothing imported yet.
+        <Menu.Positioner>
+          <Menu.Content minW="80" maxH="80" overflowY="auto">
+            {(imports || []).map((i) => (
+              <Menu.Item key={i.id} value={String(i.id)}>
+                <Box w="4">{i.id === active?.id && <Check size={14} />}</Box>
+                <Box flex="1" minW="0">
+                  <Text truncate>{i.filename}</Text>
+                  <Text fontSize="xs" color="fg.muted">
+                    {fmtImported(i.importedAt)} UTC · {fmtNum(i.rowCount)} rows
                   </Text>
-                )}
-              </Box>
-              <Box borderTopWidth="1px" borderColor="lg.line" mt="6px" pt="6px">
-                <Btn
-                  variant="ghost"
-                  size="sm"
-                  w="100%"
-                  justifyContent="flex-start"
-                  icon={<FileUp size={14} />}
-                  onClick={() => {
-                    setOpen(false)
-                    nav('/import')
-                  }}
-                >
-                  Import another file
-                </Btn>
-              </Box>
-            </Popover.Body>
-          </Popover.Content>
-        </Popover.Positioner>
+                </Box>
+                <Badge colorPalette={i.criticalCount ? 'red' : 'gray'}>{i.alertCount}</Badge>
+              </Menu.Item>
+            ))}
+            {imports && imports.length === 0 && (
+              <Text p="3" fontSize="sm" color="fg.muted">
+                Nothing imported yet.
+              </Text>
+            )}
+            <Menu.Separator />
+            <Menu.Item value="import">
+              <FileUp size={14} />
+              Import another file
+            </Menu.Item>
+          </Menu.Content>
+        </Menu.Positioner>
       </Portal>
-    </Popover.Root>
+    </Menu.Root>
   )
 }
 
-function OllamaPill() {
+function OllamaPopover() {
   const { ollama, settings, saveSettings, activeId, refreshOllama, toast, explain } = useApp()
   const [busy, setBusy] = useState(false)
 
-  let tone = 'fg.subtle'
   let label = 'Checking Ollama'
-  let detail = ''
+  let color = 'gray'
   if (ollama) {
     if (!ollama.running) {
-      tone = 'sev.critical'
       label = 'Ollama offline'
+      color = 'red'
     } else if (!ollama.modelInstalled) {
-      tone = 'sev.high'
       label = 'Model missing'
-      detail = ollama.model
+      color = 'orange'
     } else {
-      tone = 'sev.medium'
-      label = 'Ollama'
-      detail = ollama.model
+      label = `Ollama · ${ollama.model}`
+      color = 'green'
     }
   }
 
@@ -307,125 +199,98 @@ function OllamaPill() {
 
   return (
     <Popover.Root
-      positioning={{ placement: 'bottom-end', gutter: 6 }}
+      positioning={{ placement: 'bottom-end' }}
       lazyMount
       unmountOnExit
       onOpenChange={(e) => e.open && refreshOllama()}
     >
       <Popover.Trigger asChild>
-        <chakra.button
-          className="no-drag"
-          display="flex"
-          alignItems="center"
-          gap="8px"
-          h="30px"
-          px="10px"
-          rounded="full"
-          borderWidth="1px"
-          borderColor="lg.line"
-          fontSize="12px"
-          _hover={{ bg: 'lg.sunken' }}
-        >
-          {explain ? <Spinner size={11} /> : <Box w="8px" h="8px" rounded="full" bg={tone} />}
-          <Text fontWeight="550" whiteSpace="nowrap">
-            {explain ? `Explaining ${explain.done}/${explain.total}` : label}
-          </Text>
-          {!explain && detail && (
-            <Text fontFamily="mono" fontSize="11.5px" color="fg.subtle" whiteSpace="nowrap">
-              {detail}
-            </Text>
+        <Button variant="outline" size="sm">
+          {explain ? (
+            <>
+              <Spinner size="xs" />
+              Explaining {explain.done}/{explain.total}
+            </>
+          ) : (
+            <>
+              <Status.Root colorPalette={color} size="sm">
+                <Status.Indicator />
+              </Status.Root>
+              {label}
+            </>
           )}
-        </chakra.button>
+        </Button>
       </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
-          <Popover.Content w="360px" {...popoverContent}>
-            <Popover.Body p="16px">
-              <Eyebrow>Local model</Eyebrow>
-              <Text fontSize="13px" color="fg.muted" mt="6px" lineHeight="1.5">
-                Rules decide what is suspicious. The model only writes the plain-language
-                explanation, and everything stays on this machine.
-              </Text>
+          <Popover.Content w="sm">
+            <Popover.Arrow />
+            <Popover.Body>
+              <Stack gap="4">
+                <Box>
+                  <Popover.Title fontWeight="semibold">Local model</Popover.Title>
+                  <Text fontSize="sm" color="fg.muted" mt="1">
+                    Rules decide what is suspicious. The model only writes the plain-language
+                    explanation, and everything stays on this machine.
+                  </Text>
+                </Box>
 
-              <Box mt="14px">
                 {!ollama?.running ? (
-                  <Box p="10px 12px" bg="sevbg.critical" rounded="md" fontSize="12.5px">
-                    Ollama is not running. Start it with{' '}
-                    <chakra.code fontFamily="mono">ollama serve</chakra.code>. Alerts still work,
-                    with standard descriptions.
-                  </Box>
+                  <Text fontSize="sm" color="fg.error">
+                    Ollama is not running. Start it with <Code>ollama serve</Code>. Alerts still
+                    work, with standard descriptions.
+                  </Text>
+                ) : ollama.models.length === 0 ? (
+                  <Text fontSize="sm" color="fg.muted">
+                    No models installed. Run <Code>ollama pull {settings?.model}</Code>
+                  </Text>
                 ) : (
-                  <>
-                    <Eyebrow mb="6px">Model</Eyebrow>
-                    <Flex direction="column" gap="2px" maxH="180px" overflowY="auto">
-                      {ollama.models.length === 0 && (
-                        <Text fontSize="12.5px" color="fg.muted">
-                          No models installed. Run{' '}
-                          <chakra.code fontFamily="mono">ollama pull {settings?.model}</chakra.code>
-                        </Text>
-                      )}
-                      {ollama.models.map((m) => {
-                        const on = m.name === settings?.model
-                        return (
-                          <chakra.button
-                            key={m.name}
-                            onClick={() => saveSettings({ model: m.name })}
-                            display="flex"
-                            alignItems="center"
-                            gap="10px"
-                            px="10px"
-                            py="7px"
-                            rounded="md"
-                            textAlign="left"
-                            bg={on ? 'lg.sunken' : 'transparent'}
-                            _hover={{ bg: 'lg.sunken' }}
-                          >
-                            <Box w="14px">{on && <Check size={14} />}</Box>
-                            <Text flex="1" fontFamily="mono" fontSize="12.5px">
-                              {m.name}
-                            </Text>
-                            <Text fontSize="11.5px" color="fg.subtle">
+                  <RadioGroup.Root
+                    value={settings?.model}
+                    onValueChange={(e) => saveSettings({ model: e.value })}
+                    size="sm"
+                  >
+                    <Stack gap="2" maxH="44" overflowY="auto">
+                      {ollama.models.map((m) => (
+                        <RadioGroup.Item key={m.name} value={m.name}>
+                          <RadioGroup.ItemHiddenInput />
+                          <RadioGroup.ItemIndicator />
+                          <RadioGroup.ItemText>
+                            {m.name}
+                            <Text as="span" color="fg.muted" ml="2">
                               {m.params || ''} {m.sizeMb ? `· ${m.sizeMb} MB` : ''}
                             </Text>
-                          </chakra.button>
-                        )
-                      })}
-                    </Flex>
-                    {!ollama.modelInstalled && ollama.models.length > 0 && (
-                      <Text mt="8px" fontSize="12px" color="sev.high">
-                        {settings?.model} is not installed. Pick one above or run ollama pull.
-                      </Text>
-                    )}
-                  </>
+                          </RadioGroup.ItemText>
+                        </RadioGroup.Item>
+                      ))}
+                    </Stack>
+                  </RadioGroup.Root>
                 )}
-              </Box>
+                {ollama?.running && !ollama.modelInstalled && ollama.models.length > 0 && (
+                  <Text fontSize="sm" color="fg.warning">
+                    {settings?.model} is not installed. Pick one above or run ollama pull.
+                  </Text>
+                )}
 
-              <chakra.label
-                display="flex"
-                alignItems="center"
-                gap="10px"
-                mt="14px"
-                fontSize="13px"
-                cursor="pointer"
-              >
-                <input
-                  type="checkbox"
+                <Checkbox.Root
                   checked={!!settings?.autoExplain}
-                  onChange={(e) => saveSettings({ autoExplain: e.target.checked })}
-                />
-                Explain alerts automatically after an import
-              </chakra.label>
+                  onCheckedChange={(e) => saveSettings({ autoExplain: !!e.checked })}
+                >
+                  <Checkbox.HiddenInput />
+                  <Checkbox.Control />
+                  <Checkbox.Label>Explain alerts automatically after an import</Checkbox.Label>
+                </Checkbox.Root>
 
-              <Btn
-                size="sm"
-                mt="14px"
-                w="100%"
-                disabled={busy || !activeId || !ollama?.running || !ollama?.modelInstalled}
-                onClick={regenerate}
-                icon={<RotateCw size={13} />}
-              >
-                Rewrite all explanations with this model
-              </Btn>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || !activeId || !ollama?.running || !ollama?.modelInstalled}
+                  onClick={regenerate}
+                >
+                  <RotateCw size={14} />
+                  Rewrite all explanations
+                </Button>
+              </Stack>
             </Popover.Body>
           </Popover.Content>
         </Popover.Positioner>
@@ -437,45 +302,18 @@ function OllamaPill() {
 export function TopBar({ onPalette }) {
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
   return (
-    <Flex
-      className="drag"
-      h="44px"
-      flex="none"
-      align="center"
-      justify="space-between"
-      gap="4"
-      pl="14px"
-      pr="150px"
-      borderBottomWidth="1px"
-      borderColor="lg.line"
-    >
+    <HStack h="14" px="6" gap="3" flex="none" borderBottomWidth="1px" bg="bg">
       <ImportSelector />
-      <Flex align="center" gap="10px" className="no-drag">
-        <OllamaPill />
-        <chakra.button
-          onClick={onPalette}
-          display="flex"
-          alignItems="center"
-          gap="10px"
-          h="30px"
-          pl="10px"
-          pr="6px"
-          rounded="sm"
-          borderWidth="1px"
-          borderColor="lg.line"
-          color="fg.subtle"
-          fontSize="12.5px"
-          _hover={{ bg: 'lg.sunken', color: 'fg' }}
-          aria-label="Open command palette"
-        >
-          <Search size={14} />
-          <Text>Jump to…</Text>
-          <Flex gap="3px">
-            <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
-            <Kbd>K</Kbd>
-          </Flex>
-        </chakra.button>
-      </Flex>
-    </Flex>
+      <Spacer />
+      <OllamaPopover />
+      <Button variant="outline" size="sm" onClick={onPalette} aria-label="Open command palette">
+        <Search size={14} />
+        Search
+        <HStack gap="1">
+          <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
+          <Kbd>K</Kbd>
+        </HStack>
+      </Button>
+    </HStack>
   )
 }

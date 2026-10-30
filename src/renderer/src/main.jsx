@@ -1,9 +1,3 @@
-import '@fontsource-variable/newsreader'
-import '@fontsource-variable/newsreader/wght-italic.css'
-import '@fontsource-variable/instrument-sans'
-import '@fontsource-variable/jetbrains-mono'
-import './styles.css'
-
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'

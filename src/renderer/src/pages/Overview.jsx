@@ -1,13 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, chakra, Flex, Grid, Text } from '@chakra-ui/react'
-import { ArrowRight, Check, FileUp, Sparkles } from 'lucide-react'
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  EmptyState,
+  Link,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Stat,
+  Table,
+  Text,
+  VStack
+} from '@chakra-ui/react'
+import { ArrowRight, FileUp, Sparkles, ShieldCheck } from 'lucide-react'
 import { RULE_META } from '@shared/ruleMeta.js'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { Timeline } from '../charts/Timeline.jsx'
-import { Btn, Eyebrow, Figure, LedgerArt, SectionTitle, SevTag } from '../components/ui.jsx'
-import { fmtNum, fmtRange, fmtStampShort, plural, sevColor } from '../lib/format.js'
+import { PageHeader, SeverityBadge, StatusBadge } from '../components/common.jsx'
+import { fmtNum, fmtRange, fmtStampShort, plural, SEV } from '../lib/format.js'
 
 export function EmptyHome() {
   const { startImport } = useApp()
@@ -17,49 +31,35 @@ export function EmptyHome() {
     startImport(kind)
   }
   return (
-    <Flex
-      direction="column"
-      align="center"
-      justify="center"
-      minH="100%"
-      px="40px"
-      py="60px"
-      textAlign="center"
-      className="rise"
-    >
-      <LedgerArt width={300} />
-      <Eyebrow mt="32px">No case open</Eyebrow>
-      <Text
-        as="h1"
-        fontFamily="heading"
-        fontSize="54px"
-        lineHeight="1.05"
-        letterSpacing="-0.025em"
-        mt="10px"
-      >
-        Nothing to look at yet.
-      </Text>
-      <Text color="fg.muted" fontSize="16px" maxW="520px" mt="14px" lineHeight="1.6">
-        Give LogGuard a CSV of security logs. It checks eight patterns of suspicious behaviour, ties
-        related alerts together, and explains each one in plain language, all without leaving this
-        computer.
-      </Text>
-      <Flex gap="12px" mt="28px">
-        <Btn variant="primary" icon={<FileUp size={15} />} onClick={() => go('dialog')}>
-          Choose a CSV file
-        </Btn>
-        <Btn icon={<Sparkles size={15} />} onClick={() => go('sample')}>
-          Try the sample dataset
-        </Btn>
-      </Flex>
-      <Text fontSize="12.5px" color="fg.subtle" mt="18px">
-        You can also drop a file anywhere in this window.
-      </Text>
-    </Flex>
+    <EmptyState.Root size="lg" py="20">
+      <EmptyState.Content>
+        <EmptyState.Indicator>
+          <ShieldCheck />
+        </EmptyState.Indicator>
+        <VStack textAlign="center">
+          <EmptyState.Title>No log file imported yet</EmptyState.Title>
+          <EmptyState.Description maxW="lg">
+            Give LogGuard a CSV of security logs. It checks eight patterns of suspicious behaviour,
+            groups related alerts together, and explains each one in plain language, all without
+            leaving this computer. You can also drop a file anywhere in this window.
+          </EmptyState.Description>
+        </VStack>
+        <Stack direction="row">
+          <Button colorPalette="blue" onClick={() => go('dialog')}>
+            <FileUp size={16} />
+            Choose a CSV file
+          </Button>
+          <Button variant="outline" onClick={() => go('sample')}>
+            <Sparkles size={16} />
+            Try the sample dataset
+          </Button>
+        </Stack>
+      </EmptyState.Content>
+    </EmptyState.Root>
   )
 }
 
-function Headline({ summary, alerts }) {
+function Summary({ summary, alerts }) {
   const nav = useNavigate()
   const n = summary.totalAlerts
   const urgent = alerts.filter(
@@ -68,134 +68,82 @@ function Headline({ summary, alerts }) {
   const open = alerts.filter((a) => a.status !== 'resolved').length
   const top = urgent[0]
 
-  let lead
-  if (n === 0) lead = 'All clear.'
-  else lead = `${plural(n, 'alert')} across ${fmtNum(summary.totalEvents)} events.`
-
-  let sub
   if (n === 0) {
     const skipped = summary.skippedRules.length
-    sub = `Nothing in this file matched the ${8 - skipped} rules that could be checked.${skipped ? ` ${plural(skipped, 'rule')} could not run because the columns they need are missing.` : ''}`
-  } else if (open === 0) {
-    sub = 'Every alert has been resolved.'
-  } else if (top) {
-    sub = (
-      <>
+    return (
+      <Text color="fg.muted">
+        All clear. Nothing in this file matched the {8 - skipped} rules that could be checked.
+        {skipped
+          ? ` ${plural(skipped, 'rule')} could not run because the columns they need are missing.`
+          : ''}
+      </Text>
+    )
+  }
+  if (open === 0) return <Text color="fg.muted">Every alert has been resolved.</Text>
+  if (top) {
+    return (
+      <Text color="fg.muted">
         {plural(urgent.length, 'critical or high alert')} {urgent.length === 1 ? 'is' : 'are'} still
         new. Start with{' '}
-        <chakra.button
-          onClick={() => nav(`/alerts/${top.id}`)}
-          fontWeight="550"
-          textDecoration="underline"
-          textDecorationColor="accent.solid"
-          textUnderlineOffset="4px"
-          textDecorationThickness="2px"
-          _hover={{ color: 'accent.solid' }}
-        >
+        <Link as="button" onClick={() => nav(`/alerts/${top.id}`)}>
           {top.title}
-        </chakra.button>
+        </Link>
         .
-      </>
+      </Text>
     )
-  } else {
-    sub = `${plural(open, 'alert')} still open, none of them critical or high.`
   }
-
   return (
-    <Box>
-      <Text
-        as="h1"
-        fontFamily="heading"
-        fontSize="46px"
-        fontWeight="400"
-        lineHeight="1.08"
-        letterSpacing="-0.025em"
-        maxW="900px"
-      >
-        {lead}
-      </Text>
-      <Text fontSize="16.5px" color="fg.muted" mt="10px" maxW="780px" lineHeight="1.55">
-        {sub}
-      </Text>
-    </Box>
+    <Text color="fg.muted">{plural(open, 'alert')} still open, none of them critical or high.</Text>
   )
 }
 
-function RuleLedger({ summary }) {
+function RuleTable({ summary }) {
   const nav = useNavigate()
   const counts = Object.fromEntries(summary.byRule.map((r) => [r.ruleId, r.n]))
   const skipped = Object.fromEntries(summary.skippedRules.map((s) => [s.rule, s.reason]))
-  const max = Math.max(1, ...Object.values(counts))
 
   return (
-    <Box>
-      <SectionTitle sub="8 checks">Rule ledger</SectionTitle>
-      <Box>
-        {RULE_META.map((r) => {
-          const n = counts[r.id] || 0
-          const skip = skipped[r.id]
-          return (
-            <chakra.button
-              key={r.id}
-              onClick={() => n && nav(`/alerts?rule=${r.id}`)}
-              disabled={!n}
-              w="100%"
-              textAlign="left"
-              display="grid"
-              gridTemplateColumns="34px 1fr 96px 28px"
-              alignItems="center"
-              gap="10px"
-              py="9px"
-              borderBottomWidth="1px"
-              borderColor="lg.line"
-              cursor={n ? 'pointer' : 'default'}
-              _hover={n ? { bg: 'lg.sunken' } : {}}
-              title={skip ? `Not evaluated: ${skip}` : undefined}
-            >
-              <Text fontFamily="mono" fontSize="11.5px" color="fg.subtle">
-                {r.id}
-              </Text>
-              <Box minW="0">
-                <Text fontSize="13.5px" truncate color={skip ? 'fg.subtle' : 'fg'}>
-                  {r.name}
-                </Text>
-                {skip && (
-                  <Text fontSize="11.5px" color="fg.subtle">
-                    Not evaluated: {skip}
-                  </Text>
-                )}
-              </Box>
-              <Box
-                h="8px"
-                rounded="xs"
-                overflow="hidden"
-                bg={skip ? 'transparent' : 'lg.sunken'}
-                className={skip ? 'hatch' : undefined}
-                borderWidth={skip ? '1px' : 0}
-                borderColor="lg.line"
-              >
-                {n > 0 && (
-                  <Box
-                    h="100%"
-                    w={`${Math.max(8, (n / max) * 100)}%`}
-                    style={{ background: sevColor(r.severity) }}
-                  />
-                )}
-              </Box>
-              <Text
-                className="num"
-                fontFamily="mono"
-                fontSize="13px"
-                textAlign="right"
-                color={n ? 'fg' : 'fg.subtle'}
-              >
-                {skip ? '—' : n || <Check size={13} />}
-              </Text>
-            </chakra.button>
-          )
-        })}
-      </Box>
-    </Box>
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>Rules</Card.Title>
+        <Card.Description>Alerts found by each of the 8 checks</Card.Description>
+      </Card.Header>
+      <Card.Body>
+        <Table.Root size="sm" interactive>
+          <Table.Body>
+            {RULE_META.map((r) => {
+              const n = counts[r.id] || 0
+              const skip = skipped[r.id]
+              return (
+                <Table.Row
+                  key={r.id}
+                  cursor={n ? 'pointer' : 'default'}
+                  onClick={() => n && nav(`/alerts?rule=${r.id}`)}
+                >
+                  <Table.Cell w="12" color="fg.muted">
+                    {r.id}
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text color={skip ? 'fg.muted' : undefined}>{r.name}</Text>
+                    {skip && (
+                      <Text fontSize="xs" color="fg.muted">
+                        Not evaluated: {skip}
+                      </Text>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Badge colorPalette={SEV[r.severity].palette} variant="subtle">
+                      {SEV[r.severity].label}
+                    </Badge>
+                  </Table.Cell>
+                  <Table.Cell textAlign="end">{skip ? <Badge>Skipped</Badge> : n}</Table.Cell>
+                </Table.Row>
+              )
+            })}
+          </Table.Body>
+        </Table.Root>
+      </Card.Body>
+    </Card.Root>
   )
 }
 
@@ -203,72 +151,45 @@ function Queue({ alerts }) {
   const nav = useNavigate()
   const list = alerts.filter((a) => a.status !== 'resolved').slice(0, 7)
   return (
-    <Box>
-      <SectionTitle
-        sub="most severe first"
-        right={
-          <chakra.button
-            fontSize="12.5px"
-            color="fg.muted"
-            display="inline-flex"
-            alignItems="center"
-            gap="4px"
-            _hover={{ color: 'fg' }}
-            onClick={() => nav('/alerts')}
-          >
-            All alerts <ArrowRight size={13} />
-          </chakra.button>
-        }
-      >
-        Needs attention
-      </SectionTitle>
-      {list.length === 0 && (
-        <Text py="22px" color="fg.muted" fontSize="14px">
-          Nothing is waiting. Resolved alerts stay available under Alerts.
-        </Text>
-      )}
-      {list.map((a) => (
-        <chakra.button
-          key={a.id}
-          onClick={() => nav(`/alerts/${a.id}`)}
-          w="100%"
-          textAlign="left"
-          display="grid"
-          gridTemplateColumns="92px 1fr auto"
-          gap="14px"
-          alignItems="center"
-          py="11px"
-          borderBottomWidth="1px"
-          borderColor="lg.line"
-          _hover={{ bg: 'lg.sunken' }}
-          role="link"
-        >
-          <SevTag severity={a.severity} />
-          <Box minW="0">
-            <Text fontSize="14px" fontWeight="550" truncate>
-              {a.title}
-            </Text>
-            <Text fontFamily="mono" fontSize="11.5px" color="fg.subtle" truncate>
-              {a.ruleId} · {a.subject} · {fmtStampShort(a.firstT)} UTC
-            </Text>
-          </Box>
-          <Flex align="center" gap="10px">
-            {a.status === 'investigating' && (
-              <Text
-                fontFamily="mono"
-                fontSize="10.5px"
-                letterSpacing="0.08em"
-                textTransform="uppercase"
-                color="accent.solid"
-              >
-                Investigating
-              </Text>
-            )}
-            <ArrowRight size={14} />
-          </Flex>
-        </chakra.button>
-      ))}
-    </Box>
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>Needs attention</Card.Title>
+        <Card.Description>Open alerts, most severe first</Card.Description>
+      </Card.Header>
+      <Card.Body>
+        {list.length === 0 ? (
+          <Text px="6" color="fg.muted">
+            Nothing is waiting. Resolved alerts stay available under Alerts.
+          </Text>
+        ) : (
+          <Table.Root size="sm" interactive>
+            <Table.Body>
+              {list.map((a) => (
+                <Table.Row key={a.id} cursor="pointer" onClick={() => nav(`/alerts/${a.id}`)}>
+                  <Table.Cell w="24">
+                    <SeverityBadge severity={a.severity} />
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Text fontWeight="medium">{a.title}</Text>
+                    <Text fontSize="xs" color="fg.muted">
+                      {a.ruleId} · {a.subject} · {fmtStampShort(a.firstT)} UTC
+                    </Text>
+                  </Table.Cell>
+                  <Table.Cell textAlign="end">
+                    {a.status !== 'new' && <StatusBadge status={a.status} />}
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        )}
+      </Card.Body>
+      <Card.Footer>
+        <Button variant="plain" size="sm" onClick={() => nav('/alerts')}>
+          All alerts <ArrowRight size={14} />
+        </Button>
+      </Card.Footer>
+    </Card.Root>
   )
 }
 
@@ -306,85 +227,72 @@ export default function Overview() {
   if (!imports.length || !active) return <EmptyHome />
   if (!summary || !stats) return null
 
+  const figures = [
+    { label: 'Events read', value: fmtNum(summary.totalEvents), help: 'rows in the file' },
+    { label: 'Alerts', value: fmtNum(summary.totalAlerts), help: `${stats.open} still open` },
+    {
+      label: 'Critical / high',
+      value: `${stats.crit} / ${stats.high}`,
+      help: 'highest severities'
+    },
+    {
+      label: 'Incidents',
+      value: fmtNum(summary.incidents),
+      help: summary.incidents ? 'related alerts, grouped' : 'no related alerts'
+    },
+    {
+      label: 'Rows rejected',
+      value: fmtNum(active.rejectedCount),
+      help: active.rejectedCount ? 'malformed or invalid' : 'every row was usable'
+    }
+  ]
+
   return (
-    <Box maxW="1240px" mx="auto" px="44px" pt="34px" pb="60px" className="rise">
-      <Eyebrow>
-        Case · {active.filename} · {fmtRange(summary.firstT, summary.lastT)} UTC
-      </Eyebrow>
-      <Box mt="10px">
-        <Headline summary={summary} alerts={alerts} />
-      </Box>
+    <Stack gap="6" p="6">
+      <PageHeader
+        title="Overview"
+        description={`${active.filename} · ${fmtRange(summary.firstT, summary.lastT)} UTC`}
+      />
+      <Summary summary={summary} alerts={alerts} />
 
-      <Grid
-        templateColumns={{ base: 'repeat(2, 1fr)', xl: 'repeat(5, 1fr)' }}
-        mt="34px"
-        borderTopWidth="1px"
-        borderBottomWidth="1px"
-        borderColor="lg.line"
-      >
-        {[
-          { label: 'Events read', value: fmtNum(summary.totalEvents), sub: 'rows in the file' },
-          { label: 'Alerts', value: fmtNum(summary.totalAlerts), sub: `${stats.open} still open` },
-          {
-            label: 'Critical + high',
-            value: `${stats.crit} + ${stats.high}`,
-            sub: 'highest severities',
-            tone: stats.crit ? 'sev.critical' : undefined
-          },
-          {
-            label: 'Incidents',
-            value: fmtNum(summary.incidents),
-            sub: summary.incidents ? 'related alerts, grouped' : 'no related alerts'
-          },
-          {
-            label: 'Rows rejected',
-            value: fmtNum(active.rejectedCount),
-            sub: active.rejectedCount ? 'malformed or invalid' : 'every row was usable'
-          }
-        ].map((f, i) => (
-          <Figure
-            key={f.label}
-            {...f}
-            py="18px"
-            pl={i === 0 ? '0' : '24px'}
-            borderLeftWidth={i === 0 ? 0 : '1px'}
-            borderColor="lg.line"
-          />
+      <SimpleGrid columns={{ base: 2, xl: 5 }} gap="4">
+        {figures.map((f) => (
+          <Card.Root key={f.label} size="sm">
+            <Card.Body>
+              <Stat.Root>
+                <Stat.Label>{f.label}</Stat.Label>
+                <Stat.ValueText>{f.value}</Stat.ValueText>
+                <Stat.HelpText>{f.help}</Stat.HelpText>
+              </Stat.Root>
+            </Card.Body>
+          </Card.Root>
         ))}
-      </Grid>
+      </SimpleGrid>
 
-      <Box mt="38px">
-        <SectionTitle
-          sub="volume on top, one lane per rule"
-          right={
-            <chakra.button
-              fontSize="12.5px"
-              color="fg.muted"
-              display="inline-flex"
-              alignItems="center"
-              gap="4px"
-              _hover={{ color: 'fg' }}
-              onClick={() => nav('/timeline')}
-            >
-              Open the full timeline <ArrowRight size={13} />
-            </chakra.button>
-          }
-        >
-          When it happened
-        </SectionTitle>
-        <Box pt="14px">
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>Activity</Card.Title>
+          <Card.Description>Event volume on top, one lane per rule</Card.Description>
+        </Card.Header>
+        <Card.Body>
           {tl ? (
             <Timeline data={tl} variant="compact" onSelect={(id) => nav(`/alerts/${id}`)} />
           ) : (
-            <Box h="214px" />
+            <Skeleton h="52" />
           )}
-        </Box>
-      </Box>
+        </Card.Body>
+        <Card.Footer>
+          <Button variant="plain" size="sm" onClick={() => nav('/timeline')}>
+            Open the full timeline <ArrowRight size={14} />
+          </Button>
+        </Card.Footer>
+      </Card.Root>
 
-      <Grid templateColumns={{ base: '1fr', xl: '1.3fr 1fr' }} gap="52px" mt="40px">
+      <SimpleGrid columns={{ base: 1, xl: 2 }} gap="6" alignItems="start">
         <Queue alerts={alerts} />
-        <RuleLedger summary={summary} />
-      </Grid>
-    </Box>
+        <RuleTable summary={summary} />
+      </SimpleGrid>
+      <Box h="2" />
+    </Stack>
   )
 }

@@ -1,10 +1,29 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, chakra, Dialog, Flex, Grid, Portal, Text } from '@chakra-ui/react'
-import { ArrowRight, Check, FileUp, Sparkles, Trash2, X } from 'lucide-react'
+import {
+  Alert,
+  Badge,
+  Box,
+  Button,
+  Card,
+  CloseButton,
+  Dialog,
+  Heading,
+  HStack,
+  IconButton,
+  Portal,
+  Progress,
+  SimpleGrid,
+  Spinner,
+  Stack,
+  Stat,
+  Table,
+  Text
+} from '@chakra-ui/react'
+import { Check, FileUp, Sparkles, Trash2 } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
-import { Btn, Eyebrow, SectionTitle, Spinner } from '../components/ui.jsx'
+import { PageHeader } from '../components/common.jsx'
 import { fmtImported, fmtNum, fmtSpan, plural } from '../lib/format.js'
 
 const STAGES = [
@@ -19,43 +38,30 @@ const COLUMNS = [
   {
     name: 'Timestamp',
     need: 'required',
-    note: 'when it happened, read as UTC if no zone is given'
+    note: 'When it happened, read as UTC if no zone is given'
   },
-  { name: 'User', need: 'required', note: 'account name' },
-  { name: 'ClientIP', need: 'required', note: 'source address' },
+  { name: 'User', need: 'required', note: 'Account name' },
+  { name: 'ClientIP', need: 'required', note: 'Source address' },
   {
     name: 'EventType',
     need: 'required',
-    note: 'login failed / login success, connection, file access, shutdown…'
+    note: 'Login failed / login success, connection, file access, shutdown…'
   },
-  { name: 'DestinationPort', need: 'optional', note: 'unlocks the port scan rule (R3)' },
-  { name: 'Location', need: 'optional', note: 'unlocks the location change rule (R5)' },
-  { name: 'FilePath', need: 'optional', note: 'unlocks the restricted file rule (R7)' },
-  { name: 'Service, Message', need: 'optional', note: 'shown as context in the evidence' }
+  { name: 'DestinationPort', need: 'optional', note: 'Unlocks the port scan rule (R3)' },
+  { name: 'Location', need: 'optional', note: 'Unlocks the location change rule (R5)' },
+  { name: 'FilePath', need: 'optional', note: 'Unlocks the restricted file rule (R7)' },
+  { name: 'Service, Message', need: 'optional', note: 'Shown as context in the evidence' }
 ]
 
-function StepMark({ state }) {
+function StepIcon({ state }) {
   if (state === 'done')
     return (
-      <Flex
-        w="22px"
-        h="22px"
-        rounded="full"
-        bg="fg"
-        color="fg.inverted"
-        align="center"
-        justify="center"
-      >
-        <Check size={13} strokeWidth={2.4} />
-      </Flex>
+      <Box color="green.fg" display="flex">
+        <Check size={18} />
+      </Box>
     )
-  if (state === 'active')
-    return (
-      <Flex w="22px" h="22px" align="center" justify="center">
-        <Spinner size={18} />
-      </Flex>
-    )
-  return <Box w="22px" h="22px" rounded="full" borderWidth="1.5px" borderColor="lg.lineStrong" />
+  if (state === 'active') return <Spinner size="sm" color="blue.solid" />
+  return <Box boxSize="4" rounded="full" borderWidth="2px" borderColor="border.emphasized" />
 }
 
 function Tracker() {
@@ -69,55 +75,58 @@ function Tracker() {
   }
 
   return (
-    <Box>
-      {STAGES.map((s, i) => {
-        const state = run.phase === 'done' || i < at ? 'done' : i === at ? 'active' : 'pending'
-        return (
-          <Flex
-            key={s.key}
-            align="center"
-            gap="14px"
-            py="11px"
-            borderBottomWidth="1px"
-            borderColor="lg.line"
-            opacity={state === 'pending' ? 0.5 : 1}
-          >
-            <StepMark state={state} />
-            <Text flex="1" fontSize="15px" fontWeight={state === 'active' ? 600 : 450}>
-              {s.label}
-            </Text>
-            <Text className="num" fontFamily="mono" fontSize="12px" color="fg.subtle">
-              {dur[s.key] != null ? fmtSpan(dur[s.key]) : ''}
-            </Text>
-          </Flex>
-        )
-      })}
-      {run.phase === 'done' && (
-        <Flex align="center" gap="14px" py="11px" borderBottomWidth="1px" borderColor="lg.line">
-          <StepMark state={explain ? 'active' : 'done'} />
-          <Box flex="1">
-            <Text fontSize="15px" fontWeight={explain ? 600 : 450}>
-              Writing explanations
-            </Text>
-            {explain && (
-              <Box mt="8px" h="4px" bg="lg.sunken" rounded="full" overflow="hidden" maxW="320px">
-                <Box
-                  h="100%"
-                  bg="accent.solid"
-                  style={{
-                    width: `${(explain.done / explain.total) * 100}%`,
-                    transition: 'width .3s'
-                  }}
-                />
-              </Box>
-            )}
-          </Box>
-          <Text className="num" fontFamily="mono" fontSize="12px" color="fg.subtle">
-            {explain ? `${explain.done} / ${explain.total}` : ''}
-          </Text>
-        </Flex>
-      )}
-    </Box>
+    <Card.Root>
+      <Card.Body gap="4">
+        <Progress.Root
+          value={run.phase === 'done' ? 100 : null}
+          size="sm"
+          colorPalette="blue"
+          striped={run.phase === 'running'}
+          animated={run.phase === 'running'}
+        >
+          <Progress.Track>
+            <Progress.Range />
+          </Progress.Track>
+        </Progress.Root>
+
+        <Stack gap="3">
+          {STAGES.map((s, i) => {
+            const state = run.phase === 'done' || i < at ? 'done' : i === at ? 'active' : 'pending'
+            return (
+              <HStack key={s.key} gap="3" opacity={state === 'pending' ? 0.5 : 1}>
+                <StepIcon state={state} />
+                <Text flex="1" fontWeight={state === 'active' ? 'semibold' : undefined}>
+                  {s.label}
+                </Text>
+                <Text fontSize="sm" color="fg.muted">
+                  {dur[s.key] != null ? fmtSpan(dur[s.key]) : ''}
+                </Text>
+              </HStack>
+            )
+          })}
+          {run.phase === 'done' && (
+            <Stack gap="2">
+              <HStack gap="3">
+                <StepIcon state={explain ? 'active' : 'done'} />
+                <Text flex="1" fontWeight={explain ? 'semibold' : undefined}>
+                  Writing explanations
+                </Text>
+                <Text fontSize="sm" color="fg.muted">
+                  {explain ? `${explain.done} / ${explain.total}` : ''}
+                </Text>
+              </HStack>
+              {explain && (
+                <Progress.Root value={(explain.done / explain.total) * 100} size="xs" ml="7">
+                  <Progress.Track>
+                    <Progress.Range />
+                  </Progress.Track>
+                </Progress.Root>
+              )}
+            </Stack>
+          )}
+        </Stack>
+      </Card.Body>
+    </Card.Root>
   )
 }
 
@@ -136,63 +145,50 @@ function RejectedDialog({ importId, count, open, onClose }) {
       onOpenChange={(e) => !e.open && onClose()}
       placement="center"
       scrollBehavior="inside"
+      size="lg"
       lazyMount
       unmountOnExit
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.600" />
+        <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content
-            bg="lg.raised"
-            borderWidth="1px"
-            borderColor="lg.lineStrong"
-            rounded="xl"
-            maxW="640px"
-            w="92vw"
-            color="fg"
-            boxShadow="0 30px 80px rgba(0,0,0,.5)"
-          >
-            <Dialog.Header p="20px 24px 8px">
-              <Dialog.Title fontFamily="heading" fontSize="24px" fontWeight="400">
-                Rejected rows
-              </Dialog.Title>
+          <Dialog.Content>
+            <Dialog.Header>
+              <Dialog.Title>Rejected rows</Dialog.Title>
             </Dialog.Header>
-            <Dialog.Body px="24px" pb="8px">
-              <Text fontSize="13px" color="fg.muted" mb="12px">
+            <Dialog.Body>
+              <Text color="fg.muted" mb="4">
                 These rows could not be used and were left out. Everything else in the file was
                 imported.
                 {count > rows.length
                   ? ` Showing the first ${fmtNum(rows.length)} of ${fmtNum(count)}.`
                   : ''}
               </Text>
-              <Box
-                borderWidth="1px"
-                borderColor="lg.line"
-                rounded="md"
-                maxH="46vh"
-                overflowY="auto"
-              >
-                {rows.map((r) => (
-                  <Flex
-                    key={r.rowNumber}
-                    gap="16px"
-                    px="12px"
-                    py="7px"
-                    borderBottomWidth="1px"
-                    borderColor="lg.line"
-                    fontSize="13px"
-                  >
-                    <Text fontFamily="mono" color="fg.subtle" w="72px" flex="none">
-                      row {r.rowNumber}
-                    </Text>
-                    <Text>{r.reason}</Text>
-                  </Flex>
-                ))}
-              </Box>
+              <Table.Root size="sm">
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeader>Row</Table.ColumnHeader>
+                    <Table.ColumnHeader>Reason</Table.ColumnHeader>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {rows.map((r) => (
+                    <Table.Row key={r.rowNumber}>
+                      <Table.Cell>{r.rowNumber}</Table.Cell>
+                      <Table.Cell>{r.reason}</Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Root>
             </Dialog.Body>
-            <Dialog.Footer p="14px 24px 20px">
-              <Btn onClick={onClose}>Close</Btn>
+            <Dialog.Footer>
+              <Dialog.ActionTrigger asChild>
+                <Button variant="outline">Close</Button>
+              </Dialog.ActionTrigger>
             </Dialog.Footer>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" />
+            </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>
@@ -216,161 +212,188 @@ function Result() {
     { label: 'Rules skipped', value: fmtNum(r.skippedRules.length) }
   ]
   return (
-    <Box className="rise" mt="26px">
-      <Grid
-        templateColumns="repeat(4, 1fr)"
-        borderTopWidth="1px"
-        borderBottomWidth="1px"
-        borderColor="lg.line"
-      >
-        {stats.map((s, i) => (
-          <Box
-            key={s.label}
-            py="16px"
-            pl={i ? '22px' : 0}
-            borderLeftWidth={i ? '1px' : 0}
-            borderColor="lg.line"
-          >
-            <Eyebrow>{s.label}</Eyebrow>
-            <Text className="num" fontFamily="heading" fontSize="36px" lineHeight="1.1" mt="4px">
-              {s.value}
-            </Text>
-            {s.action && (
-              <chakra.button
-                fontSize="12px"
-                color="accent.solid"
-                textDecoration="underline"
-                textUnderlineOffset="3px"
-                onClick={s.action}
-              >
-                View rows
-              </chakra.button>
-            )}
-          </Box>
+    <Stack gap="4">
+      <SimpleGrid columns={{ base: 2, lg: 4 }} gap="4">
+        {stats.map((s) => (
+          <Card.Root key={s.label} size="sm">
+            <Card.Body>
+              <Stat.Root>
+                <Stat.Label>{s.label}</Stat.Label>
+                <Stat.ValueText>{s.value}</Stat.ValueText>
+                {s.action && (
+                  <Button
+                    variant="plain"
+                    size="xs"
+                    px="0"
+                    justifyContent="flex-start"
+                    onClick={s.action}
+                  >
+                    View rows
+                  </Button>
+                )}
+              </Stat.Root>
+            </Card.Body>
+          </Card.Root>
         ))}
-      </Grid>
+      </SimpleGrid>
+
       {r.skippedRules.length > 0 && (
-        <Box mt="14px" p="12px 14px" bg="sevbg.high" rounded="md" fontSize="13px" lineHeight="1.55">
-          <Text fontWeight="600">Some rules could not run on this file</Text>
-          {r.skippedRules.map((s) => (
-            <Text key={s.rule} color="fg.muted">
-              {s.rule}: {s.reason}
-            </Text>
-          ))}
-          <Text color="fg.muted" mt="4px">
-            They were skipped instead of being treated as “all clear”.
-          </Text>
-        </Box>
+        <Alert.Root status="warning">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Some rules could not run on this file</Alert.Title>
+            <Alert.Description>
+              {r.skippedRules.map((s) => (
+                <Text key={s.rule}>
+                  {s.rule}: {s.reason}
+                </Text>
+              ))}
+              <Text mt="1">They were skipped instead of being treated as “all clear”.</Text>
+            </Alert.Description>
+          </Alert.Content>
+        </Alert.Root>
       )}
-      <Flex gap="12px" mt="22px">
-        <Btn
-          variant="primary"
-          icon={<ArrowRight size={15} />}
+
+      <HStack gap="3">
+        <Button
+          colorPalette="blue"
           onClick={() => {
             setActive(r.importId)
             nav('/')
           }}
         >
           Open the overview
-        </Btn>
-        {r.alertCount > 0 && <Btn onClick={() => nav('/alerts')}>Go to the alerts</Btn>}
-      </Flex>
+        </Button>
+        {r.alertCount > 0 && (
+          <Button variant="outline" onClick={() => nav('/alerts')}>
+            Go to the alerts
+          </Button>
+        )}
+      </HStack>
+
       <RejectedDialog
         importId={r.importId}
         count={r.rejectedCount}
         open={showRejected}
         onClose={() => setShowRejected(false)}
       />
-    </Box>
+    </Stack>
   )
 }
 
 function History() {
   const { imports, activeId, setActive, removeImport } = useApp()
   const nav = useNavigate()
-  const [confirm, setConfirm] = useState(null)
+  const [target, setTarget] = useState(null) // the import awaiting delete confirmation
   if (!imports?.length) return null
   return (
-    <Box mt="54px">
-      <SectionTitle sub={plural(imports.length, 'case')}>Earlier cases</SectionTitle>
-      {imports.map((i) => (
-        <Grid
-          key={i.id}
-          templateColumns="1fr 150px 90px 70px 200px"
-          gap="14px"
-          alignItems="center"
-          py="11px"
-          borderBottomWidth="1px"
-          borderColor="lg.line"
-          fontSize="13px"
-        >
-          <Flex align="center" gap="10px" minW="0">
-            <Box
-              w="6px"
-              h="6px"
-              rounded="full"
-              bg={i.id === activeId ? 'accent.solid' : 'transparent'}
-              flex="none"
-            />
-            <Text fontFamily="mono" fontSize="13px" truncate>
-              {i.filename}
-            </Text>
-          </Flex>
-          <Text color="fg.subtle" fontSize="12.5px">
-            {fmtImported(i.importedAt)}
-          </Text>
-          <Text className="num" fontFamily="mono" textAlign="right" color="fg.muted">
-            {fmtNum(i.rowCount)} rows
-          </Text>
-          <Text
-            className="num"
-            fontFamily="mono"
-            textAlign="right"
-            color={i.criticalCount ? 'sev.critical' : 'fg.muted'}
-          >
-            {i.alertCount} alerts
-          </Text>
-          <Flex gap="6px" justify="flex-end">
-            {confirm === i.id ? (
-              <>
-                <Btn
-                  size="sm"
-                  variant="danger"
+    <>
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>Earlier cases</Card.Title>
+          <Card.Description>
+            {plural(imports.length, 'case')} stored on this computer
+          </Card.Description>
+        </Card.Header>
+        <Card.Body>
+          <Table.Root size="sm">
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeader>File</Table.ColumnHeader>
+                <Table.ColumnHeader>Imported (UTC)</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="end">Rows</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="end">Alerts</Table.ColumnHeader>
+                <Table.ColumnHeader />
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {imports.map((i) => (
+                <Table.Row key={i.id}>
+                  <Table.Cell>
+                    <HStack gap="2">
+                      <Text>{i.filename}</Text>
+                      {i.id === activeId && (
+                        <Badge colorPalette="blue" variant="subtle">
+                          Open
+                        </Badge>
+                      )}
+                    </HStack>
+                  </Table.Cell>
+                  <Table.Cell color="fg.muted">{fmtImported(i.importedAt)}</Table.Cell>
+                  <Table.Cell textAlign="end">{fmtNum(i.rowCount)}</Table.Cell>
+                  <Table.Cell textAlign="end">
+                    <Badge colorPalette={i.criticalCount ? 'red' : 'gray'}>{i.alertCount}</Badge>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <HStack gap="1" justify="flex-end">
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          setActive(i.id)
+                          nav('/')
+                        }}
+                      >
+                        Open
+                      </Button>
+                      <IconButton
+                        size="xs"
+                        variant="ghost"
+                        colorPalette="red"
+                        aria-label={`Delete ${i.filename}`}
+                        onClick={() => setTarget(i)}
+                      >
+                        <Trash2 size={14} />
+                      </IconButton>
+                    </HStack>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        </Card.Body>
+      </Card.Root>
+
+      <Dialog.Root
+        role="alertdialog"
+        open={!!target}
+        onOpenChange={(e) => !e.open && setTarget(null)}
+        placement="center"
+        lazyMount
+        unmountOnExit
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content>
+              <Dialog.Header>
+                <Dialog.Title>Delete this case?</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <Text>
+                  {target?.filename} and its alerts, notes and explanations will be removed from
+                  this computer. This cannot be undone.
+                </Text>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Dialog.ActionTrigger asChild>
+                  <Button variant="outline">Cancel</Button>
+                </Dialog.ActionTrigger>
+                <Button
+                  colorPalette="red"
                   onClick={() => {
-                    removeImport(i.id)
-                    setConfirm(null)
+                    removeImport(target.id)
+                    setTarget(null)
                   }}
                 >
-                  Delete for good
-                </Btn>
-                <Btn size="sm" variant="ghost" onClick={() => setConfirm(null)}>
-                  Keep
-                </Btn>
-              </>
-            ) : (
-              <>
-                <Btn
-                  size="sm"
-                  onClick={() => {
-                    setActive(i.id)
-                    nav('/')
-                  }}
-                >
-                  Open
-                </Btn>
-                <Btn
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Delete ${i.filename}`}
-                  onClick={() => setConfirm(i.id)}
-                  icon={<Trash2 size={14} />}
-                />
-              </>
-            )}
-          </Flex>
-        </Grid>
-      ))}
-    </Box>
+                  Delete
+                </Button>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
+    </>
   )
 }
 
@@ -378,148 +401,101 @@ export default function ImportPage() {
   const { run, startImport, resetRun } = useApp()
   const busy = run.phase === 'running'
 
+  const title =
+    run.phase === 'done' ? 'Analysis complete' : busy ? 'Reading your logs…' : 'Import logs'
+
   return (
-    <Box maxW="1000px" mx="auto" px="44px" pt="34px" pb="70px" className="rise">
-      <Eyebrow>Import</Eyebrow>
-      <Text
-        as="h1"
-        fontFamily="heading"
-        fontSize="42px"
-        fontWeight="400"
-        letterSpacing="-0.025em"
-        lineHeight="1.1"
-        mt="8px"
-      >
-        {run.phase === 'done'
-          ? 'Analysis complete.'
-          : busy
-            ? 'Reading your logs…'
-            : 'Bring in a log file.'}
-      </Text>
+    <Stack gap="6" p="6" maxW="5xl">
+      <PageHeader
+        title={title}
+        description={
+          run.phase === 'idle'
+            ? 'Bring in a CSV of security logs. It is read and analysed on this computer.'
+            : undefined
+        }
+      />
 
       {run.phase === 'idle' && (
         <>
-          <Flex
-            direction="column"
+          <Stack
             align="center"
-            justify="center"
             textAlign="center"
-            mt="26px"
-            minH="250px"
-            px="30px"
-            py="36px"
+            gap="3"
+            py="12"
+            px="6"
             borderWidth="2px"
             borderStyle="dashed"
-            borderColor="lg.lineStrong"
-            rounded="xl"
-            bg="lg.panel"
-            gap="6px"
+            rounded="lg"
+            bg="bg.subtle"
           >
-            <FileUp size={30} strokeWidth={1.3} />
-            <Text fontFamily="heading" fontSize="28px" mt="8px">
-              Drop a CSV file anywhere in this window
-            </Text>
-            <Text color="fg.muted" fontSize="14px">
-              It is read and analysed on this computer. Nothing is uploaded.
-            </Text>
-            <Flex gap="12px" mt="18px">
-              <Btn
-                variant="primary"
-                icon={<FileUp size={15} />}
-                onClick={() => startImport('dialog')}
-              >
+            <FileUp size={32} />
+            <Heading size="lg">Drop a CSV file anywhere in this window</Heading>
+            <Text color="fg.muted">Nothing is uploaded.</Text>
+            <HStack gap="3" mt="2">
+              <Button colorPalette="blue" onClick={() => startImport('dialog')}>
+                <FileUp size={16} />
                 Choose a file
-              </Btn>
-              <Btn icon={<Sparkles size={15} />} onClick={() => startImport('sample')}>
+              </Button>
+              <Button variant="outline" onClick={() => startImport('sample')}>
+                <Sparkles size={16} />
                 Use the sample dataset
-              </Btn>
-            </Flex>
-          </Flex>
+              </Button>
+            </HStack>
+          </Stack>
 
-          <Box mt="36px">
-            <SectionTitle sub="header names are matched loosely">What the file needs</SectionTitle>
-            {COLUMNS.map((c) => (
-              <Grid
-                key={c.name}
-                templateColumns="190px 90px 1fr"
-                gap="14px"
-                py="9px"
-                borderBottomWidth="1px"
-                borderColor="lg.line"
-                alignItems="baseline"
-              >
-                <Text fontFamily="mono" fontSize="13px">
-                  {c.name}
-                </Text>
-                <Text
-                  fontFamily="mono"
-                  fontSize="10.5px"
-                  letterSpacing="0.1em"
-                  textTransform="uppercase"
-                  color={c.need === 'required' ? 'accent.solid' : 'fg.subtle'}
-                >
-                  {c.need}
-                </Text>
-                <Text fontSize="13px" color="fg.muted">
-                  {c.note}
-                </Text>
-              </Grid>
-            ))}
-          </Box>
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>What the file needs</Card.Title>
+              <Card.Description>Header names are matched loosely</Card.Description>
+            </Card.Header>
+            <Card.Body>
+              <Table.Root size="sm">
+                <Table.Body>
+                  {COLUMNS.map((c) => (
+                    <Table.Row key={c.name}>
+                      <Table.Cell fontWeight="medium">{c.name}</Table.Cell>
+                      <Table.Cell>
+                        <Badge colorPalette={c.need === 'required' ? 'blue' : 'gray'}>
+                          {c.need}
+                        </Badge>
+                      </Table.Cell>
+                      <Table.Cell color="fg.muted">{c.note}</Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Root>
+            </Card.Body>
+          </Card.Root>
         </>
       )}
 
-      {(busy || run.phase === 'done') && (
-        <Box mt="22px">
-          <Box
-            h="3px"
-            mb="6px"
-            rounded="full"
-            className={busy ? 'scanning' : undefined}
-            bg={busy ? undefined : 'lg.line'}
-          />
-          <Tracker />
-          {run.phase === 'done' && <Result />}
-        </Box>
-      )}
+      {(busy || run.phase === 'done') && <Tracker />}
+      {run.phase === 'done' && <Result />}
 
       {run.phase === 'error' && (
-        <Box
-          mt="26px"
-          p="20px 22px"
-          borderWidth="1px"
-          borderColor="sev.critical"
-          bg="sevbg.critical"
-          rounded="lg"
-          className="rise"
-        >
-          <Flex gap="10px" align="center" color="sev.critical">
-            <X size={18} />
-            <Text fontWeight="650" fontSize="15px">
-              That file could not be imported
-            </Text>
-          </Flex>
-          <Text mt="8px" fontSize="14.5px">
-            {run.error}
-          </Text>
-          <Text mt="4px" fontSize="13px" color="fg.muted">
-            Nothing was saved. Fix the file and try again.
-          </Text>
-          <Flex gap="10px" mt="16px">
-            <Btn onClick={resetRun}>Try another file</Btn>
-          </Flex>
-        </Box>
+        <Alert.Root status="error">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>That file could not be imported</Alert.Title>
+            <Alert.Description>
+              {run.error} Nothing was saved. Fix the file and try again.
+            </Alert.Description>
+          </Alert.Content>
+          <Button size="sm" variant="outline" onClick={resetRun}>
+            Try another file
+          </Button>
+        </Alert.Root>
       )}
 
       {run.phase === 'done' && (
-        <Box mt="22px">
-          <Btn variant="ghost" size="sm" onClick={resetRun}>
+        <Box>
+          <Button variant="ghost" size="sm" onClick={resetRun}>
             Import another file
-          </Btn>
+          </Button>
         </Box>
       )}
 
       <History />
-    </Box>
+    </Stack>
   )
 }

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
@@ -207,20 +207,9 @@ export function registerIpc({ db, getWindow }) {
     return true
   })
 
+  // keeps the native frame and menus in step with the theme chosen in the app
   handle('window:theme', ({ dark }) => {
-    const win = getWindow()
-    if (win && typeof win.setTitleBarOverlay === 'function') {
-      try {
-        win.setTitleBarOverlay({
-          color: dark ? '#0f0f0e' : '#f2eee4',
-          symbolColor: dark ? '#ece8dd' : '#1b1915',
-          height: 44
-        })
-        win.setBackgroundColor(dark ? '#0f0f0e' : '#f2eee4')
-      } catch {
-        /* not supported on this platform */
-      }
-    }
+    nativeTheme.themeSource = dark ? 'dark' : 'light'
     return true
   })
 }

@@ -8,7 +8,8 @@ const esc = (v) =>
 
 const fmt = (t) => new Date(t).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
 
-const SEV_COLOR = { critical: '#c62a1b', high: '#b86e00', medium: '#23706a', low: '#51618a' }
+// Chakra UI default palette (red/orange/yellow/gray, 600 shade)
+const SEV_COLOR = { critical: '#dc2626', high: '#ea580c', medium: '#ca8a04', low: '#52525b' }
 
 /** A single self-contained HTML document, used for both the HTML and PDF export. */
 export function buildReportHtml(db, importId) {
@@ -61,25 +62,27 @@ export function buildReportHtml(db, importId) {
 <title>LogGuard report - ${esc(summary.import.filename)}</title>
 <style>
   *{box-sizing:border-box}
-  body{font:14px/1.55 Georgia,'Times New Roman',serif;color:#1b1915;background:#faf8f2;margin:0;padding:48px 56px;max-width:900px}
-  h1{font-size:34px;margin:0 0 4px;letter-spacing:-.01em}
-  h3{font-size:18px;margin:6px 0 4px}
-  .meta,.when,.rule,.status,.more{font:12px/1.4 Consolas,'Courier New',monospace;color:#5e584b}
-  .figures{display:flex;gap:36px;margin:28px 0 8px;padding:14px 0;border-top:1px solid #b9b09a;border-bottom:1px solid #b9b09a}
-  .fig b{display:block;font-size:30px;font-weight:400}
-  .fig span{font:11px Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:#5e584b}
-  .alert{margin-top:28px;padding-top:14px;border-top:1px solid #d8d1bf;break-inside:avoid}
-  .head{display:flex;gap:14px;align-items:baseline}
-  .sev{font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.08em}
-  blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid #1b1915;background:#f0ebdd}
-  .note{background:#fff6d8;padding:6px 10px}
-  table{width:100%;border-collapse:collapse;font:12px Consolas,monospace;margin-top:8px}
-  th,td{text-align:left;padding:3px 8px;border-bottom:1px solid #e6e0d0}
-  th{color:#5e584b;font-weight:400;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
-  footer{margin-top:40px;font:11px Consolas,monospace;color:#8d8672}
-  @media print{body{padding:0;background:#fff}}
-</style></head><body>
-  <div class="meta">LOGGUARD &middot; INCIDENT REPORT</div>
+  body{font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#18181b;background:#fff;margin:0;padding:48px 56px;max-width:920px}
+  h1{font-size:30px;font-weight:600;margin:4px 0}
+  h3{font-size:18px;font-weight:600;margin:8px 0 4px}
+  .meta,.when,.rule,.status,.more{font-size:12px;color:#71717a}
+  .figures{display:flex;gap:16px;margin:24px 0 8px}
+  .fig{flex:1;padding:14px 16px;border:1px solid #e4e4e7;border-radius:8px}
+  .fig span{font-size:12px;color:#71717a}
+  .fig b{display:block;font-size:26px;font-weight:600;margin-top:2px}
+  .alert{margin-top:20px;padding:18px 20px;border:1px solid #e4e4e7;border-radius:8px;break-inside:avoid}
+  .head{display:flex;gap:10px;align-items:center}
+  .sev{font-size:12px;font-weight:600;text-transform:capitalize}
+  .status{margin-left:auto;padding:1px 8px;border:1px solid #e4e4e7;border-radius:4px;text-transform:capitalize}
+  blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid #2563eb;background:#eff6ff;border-radius:0 6px 6px 0}
+  .note{background:#fefce8;padding:8px 12px;border-radius:6px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e4e4e7}
+  th{color:#71717a;font-weight:500;background:#fafafa}
+  footer{margin-top:40px;font-size:12px;color:#71717a}
+  @media print{body{padding:0}}
+  </style></head><body>
+  <div class="meta">LogGuard &middot; Incident report</div>
   <h1>${esc(summary.import.filename)}</h1>
   <div class="meta">Imported ${esc(summary.import.importedAt.slice(0, 19).replace('T', ' '))} UTC &middot; ${
     summary.firstT != null ? esc(fmt(summary.firstT)) + ' to ' + esc(fmt(summary.lastT)) : ''

@@ -1,29 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, chakra, Flex, Text } from '@chakra-ui/react'
-import { Bot, FileText, Link2, RotateCw } from 'lucide-react'
+import {
+  Alert,
+  Badge,
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  Heading,
+  HStack,
+  SegmentGroup,
+  Spinner,
+  Stack,
+  Table,
+  Text,
+  Textarea
+} from '@chakra-ui/react'
+import { Bot, FileText, RotateCw } from 'lucide-react'
 import { RULE_BY_ID } from '@shared/ruleMeta.js'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
-import { Btn, Eyebrow, Segmented, SevTag, Spinner, StatusMark } from '../components/ui.jsx'
-import { cv, fmtOffset, fmtRange, fmtStamp, fmtNum, ruleName, STATUS_LABEL } from '../lib/format.js'
+import { SeverityBadge, StatusBadge } from '../components/common.jsx'
+import { fmtOffset, fmtRange, fmtStamp, fmtNum, ruleName, STATUS_LABEL } from '../lib/format.js'
 
-const STATUS_OPTIONS = ['new', 'investigating', 'resolved'].map((value, i) => ({
+const STATUS_ITEMS = ['new', 'investigating', 'resolved'].map((value) => ({
   value,
-  label: STATUS_LABEL[value],
-  hint: String(i + 1),
-  icon: <StatusMark status={value} size={11} />
+  label: STATUS_LABEL[value]
 }))
 
-function Block({ label, children, right }) {
+function Section({ title, children, right }) {
   return (
-    <Box mt="30px">
-      <Flex justify="space-between" align="center" mb="10px">
-        <Eyebrow>{label}</Eyebrow>
-        {right}
-      </Flex>
-      {children}
-    </Box>
+    <Card.Root>
+      <Card.Header>
+        <HStack justify="space-between">
+          <Card.Title>{title}</Card.Title>
+          {right}
+        </HStack>
+      </Card.Header>
+      <Card.Body>{children}</Card.Body>
+    </Card.Root>
   )
 }
 
@@ -47,64 +62,42 @@ function Explanation({ alertId, explanation, onChanged }) {
   const ai = explanation?.source === 'llm'
   const canRetry = ollama?.running && ollama?.modelInstalled
 
+  if (!explanation) {
+    return (
+      <HStack color="fg.muted">
+        {pending && <Spinner size="sm" />}
+        <Text>{pending ? 'Writing an explanation…' : 'No explanation yet.'}</Text>
+      </HStack>
+    )
+  }
+
   return (
-    <Box
-      borderLeftWidth="3px"
-      borderColor={ai ? 'accent.solid' : 'lg.lineStrong'}
-      pl="20px"
-      py="2px"
-    >
-      {!explanation ? (
-        <Flex align="center" gap="10px" color="fg.muted" fontSize="14px" py="6px">
-          {pending ? <Spinner size={14} /> : null}
-          {pending ? 'Writing an explanation…' : 'No explanation yet.'}
-        </Flex>
-      ) : (
-        <>
-          <Text fontFamily="heading" fontSize="19px" lineHeight="1.55" letterSpacing="-0.003em">
-            {explanation.text}
+    <Stack gap="3">
+      <Text>{explanation.text}</Text>
+      <HStack gap="3" wrap="wrap">
+        <Badge colorPalette={ai ? 'blue' : 'gray'} variant="subtle">
+          {ai ? <Bot size={12} /> : <FileText size={12} />}
+          {ai ? 'AI-generated · advisory' : 'Standard description'}
+        </Badge>
+        {ai ? (
+          <Text fontSize="sm" color="fg.muted">
+            {explanation.model} · {(explanation.durationMs / 1000).toFixed(1)} s
           </Text>
-          <Flex align="center" gap="12px" mt="14px" wrap="wrap">
-            <Flex align="center" gap="6px" color={ai ? 'accent.solid' : 'fg.subtle'}>
-              {ai ? <Bot size={14} /> : <FileText size={14} />}
-              <Text
-                fontFamily="mono"
-                fontSize="10.5px"
-                fontWeight="600"
-                letterSpacing="0.1em"
-                textTransform="uppercase"
-              >
-                {ai ? 'AI-generated · advisory' : 'Standard description'}
-              </Text>
-            </Flex>
-            {ai && (
-              <Text fontFamily="mono" fontSize="11.5px" color="fg.subtle">
-                {explanation.model} · {(explanation.durationMs / 1000).toFixed(1)} s
-              </Text>
-            )}
-            {!ai && (
-              <Text fontSize="12px" color="fg.subtle">
-                {ollama?.running
-                  ? 'The model was unavailable or its answer was unusable.'
-                  : 'Ollama is not running.'}
-              </Text>
-            )}
-            <Box flex="1" />
-            {canRetry && (
-              <Btn
-                size="sm"
-                variant="ghost"
-                onClick={retry}
-                disabled={busy}
-                icon={busy ? <Spinner size={12} /> : <RotateCw size={13} />}
-              >
-                {ai ? 'Rewrite' : 'Ask the model'}
-              </Btn>
-            )}
-          </Flex>
-        </>
-      )}
-    </Box>
+        ) : (
+          <Text fontSize="sm" color="fg.muted">
+            {ollama?.running
+              ? 'The model was unavailable or its answer was unusable.'
+              : 'Ollama is not running.'}
+          </Text>
+        )}
+        {canRetry && (
+          <Button size="xs" variant="outline" ml="auto" onClick={retry} disabled={busy}>
+            {busy ? <Spinner size="xs" /> : <RotateCw size={12} />}
+            {ai ? 'Rewrite' : 'Ask the model'}
+          </Button>
+        )}
+      </HStack>
+    </Stack>
   )
 }
 
@@ -128,135 +121,70 @@ function Checklist({ alertId, items }) {
     }
   }
   return (
-    <Flex direction="column">
-      {items.map((text, i) => {
-        const on = done.includes(i)
-        return (
-          <chakra.label
-            key={i}
-            display="flex"
-            gap="12px"
-            alignItems="flex-start"
-            py="8px"
-            borderBottomWidth="1px"
-            borderColor="lg.line"
-            cursor="pointer"
-            _hover={{ bg: 'lg.sunken' }}
+    <Stack gap="3">
+      {items.map((text, i) => (
+        <Checkbox.Root key={i} checked={done.includes(i)} onCheckedChange={() => toggle(i)}>
+          <Checkbox.HiddenInput />
+          <Checkbox.Control />
+          <Checkbox.Label
+            color={done.includes(i) ? 'fg.muted' : undefined}
+            textDecoration={done.includes(i) ? 'line-through' : undefined}
           >
-            <input
-              type="checkbox"
-              checked={on}
-              onChange={() => toggle(i)}
-              style={{ marginTop: 4, accentColor: cv('accent.solid') }}
-            />
-            <Text
-              fontSize="14px"
-              color={on ? 'fg.subtle' : 'fg'}
-              textDecoration={on ? 'line-through' : 'none'}
-            >
-              {text}
-            </Text>
-          </chakra.label>
-        )
-      })}
-    </Flex>
+            {text}
+          </Checkbox.Label>
+        </Checkbox.Root>
+      ))}
+    </Stack>
   )
 }
+
+const TYPE_PALETTE = { LOGIN_FAILED: 'red', LOGIN_SUCCESS: 'green' }
 
 function Evidence({ events, total }) {
   const t0 = events[0]?.t ?? 0
   const detail = (e) => e.filePath || e.message || (e.port != null ? `port ${e.port}` : '')
   return (
-    <Box borderWidth="1px" borderColor="lg.line" rounded="md" overflow="hidden">
-      <Box overflowX="auto">
-        <chakra.table
-          w="100%"
-          fontFamily="mono"
-          fontSize="12px"
-          css={{ borderCollapse: 'collapse' }}
-        >
-          <chakra.thead bg="lg.sunken">
-            <tr>
-              {['', 'Time (UTC)', 'User', 'Client IP', 'Type', 'Detail'].map((h, i) => (
-                <chakra.th
-                  key={i}
-                  textAlign="left"
-                  fontWeight="500"
-                  fontSize="10.5px"
-                  letterSpacing="0.08em"
-                  textTransform="uppercase"
-                  color="fg.subtle"
-                  px="12px"
-                  py="7px"
-                  whiteSpace="nowrap"
-                >
-                  {h}
-                </chakra.th>
-              ))}
-            </tr>
-          </chakra.thead>
-          <tbody>
+    <Stack gap="2">
+      <Table.ScrollArea borderWidth="1px" rounded="md" maxH="96">
+        <Table.Root size="sm" stickyHeader>
+          <Table.Header>
+            <Table.Row>
+              <Table.ColumnHeader>Offset</Table.ColumnHeader>
+              <Table.ColumnHeader>Time (UTC)</Table.ColumnHeader>
+              <Table.ColumnHeader>User</Table.ColumnHeader>
+              <Table.ColumnHeader>Client IP</Table.ColumnHeader>
+              <Table.ColumnHeader>Type</Table.ColumnHeader>
+              <Table.ColumnHeader>Detail</Table.ColumnHeader>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
             {events.map((e) => (
-              <chakra.tr
-                key={e.id}
-                borderTopWidth="1px"
-                borderColor="lg.line"
-                _hover={{ bg: 'lg.sunken' }}
-              >
-                <chakra.td px="12px" py="6px" color="fg.subtle" whiteSpace="nowrap">
+              <Table.Row key={e.id}>
+                <Table.Cell color="fg.muted" whiteSpace="nowrap">
                   {fmtOffset(e.t - t0)}
-                </chakra.td>
-                <chakra.td px="12px" py="6px" whiteSpace="nowrap">
-                  {fmtStamp(e.t)}
-                </chakra.td>
-                <chakra.td px="12px" py="6px" whiteSpace="nowrap">
-                  {e.user || '—'}
-                </chakra.td>
-                <chakra.td px="12px" py="6px" whiteSpace="nowrap">
-                  {e.ip || '—'}
-                </chakra.td>
-                <chakra.td
-                  px="12px"
-                  py="6px"
-                  whiteSpace="nowrap"
-                  color={
-                    e.type === 'LOGIN_FAILED'
-                      ? 'sev.critical'
-                      : e.type === 'LOGIN_SUCCESS'
-                        ? 'sev.medium'
-                        : 'fg'
-                  }
-                >
-                  {e.type}
-                </chakra.td>
-                <chakra.td
-                  px="12px"
-                  py="6px"
-                  color="fg.muted"
-                  maxW="360px"
-                  truncate
-                  title={detail(e)}
-                >
+                </Table.Cell>
+                <Table.Cell whiteSpace="nowrap">{fmtStamp(e.t)}</Table.Cell>
+                <Table.Cell>{e.user || '—'}</Table.Cell>
+                <Table.Cell>{e.ip || '—'}</Table.Cell>
+                <Table.Cell>
+                  <Badge colorPalette={TYPE_PALETTE[e.type] || 'gray'} variant="surface">
+                    {e.type}
+                  </Badge>
+                </Table.Cell>
+                <Table.Cell color="fg.muted" maxW="xs" truncate title={detail(e)}>
                   {detail(e)}
-                </chakra.td>
-              </chakra.tr>
+                </Table.Cell>
+              </Table.Row>
             ))}
-          </tbody>
-        </chakra.table>
-      </Box>
+          </Table.Body>
+        </Table.Root>
+      </Table.ScrollArea>
       {total > events.length && (
-        <Text
-          px="12px"
-          py="7px"
-          fontSize="12px"
-          color="fg.subtle"
-          borderTopWidth="1px"
-          borderColor="lg.line"
-        >
+        <Text fontSize="sm" color="fg.muted">
           Showing the first {events.length} of {fmtNum(total)} events.
         </Text>
       )}
-    </Box>
+    </Stack>
   )
 }
 
@@ -287,8 +215,8 @@ function Notes({ alertId, initial }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   return (
-    <Box>
-      <chakra.textarea
+    <Stack gap="1">
+      <Textarea
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -302,23 +230,12 @@ function Notes({ alertId, initial }) {
         }}
         placeholder="What did you find? Who did you ask? Notes stay with the case and appear in the exported report."
         aria-label="Analyst notes"
-        w="100%"
-        minH="96px"
-        p="12px 14px"
-        fontSize="14px"
-        lineHeight="1.55"
-        bg="lg.panel"
-        borderWidth="1px"
-        borderColor="lg.lineStrong"
-        rounded="md"
-        resize="vertical"
-        _placeholder={{ color: 'fg.subtle' }}
-        _focus={{ outline: 'none', borderColor: 'fg' }}
+        minH="28"
       />
-      <Text fontSize="11.5px" color="fg.subtle" h="16px" mt="4px" textAlign="right">
+      <Text fontSize="sm" color="fg.muted" textAlign="end" minH="5">
         {saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : ''}
       </Text>
-    </Box>
+    </Stack>
   )
 }
 
@@ -349,7 +266,7 @@ export function AlertDetail({ alertId, refreshKey }) {
 
   if (error)
     return (
-      <Box p="40px" color="fg.muted">
+      <Box p="6" color="fg.muted">
         {error}
       </Box>
     )
@@ -358,105 +275,86 @@ export function AlertDetail({ alertId, refreshKey }) {
   const rule = RULE_BY_ID[alert.ruleId]
 
   return (
-    <Box key={alertId} className="rise" maxW="860px" px="44px" pt="32px" pb="80px">
-      <Flex align="center" gap="14px">
-        <SevTag severity={alert.severity} />
-        <Text fontFamily="mono" fontSize="11.5px" color="fg.subtle">
-          {alert.ruleId} · {ruleName(alert.ruleId)}
-        </Text>
-      </Flex>
-      <Text
-        as="h1"
-        fontFamily="heading"
-        fontSize="34px"
-        fontWeight="400"
-        lineHeight="1.12"
-        letterSpacing="-0.02em"
-        mt="12px"
-      >
-        {alert.title}
-      </Text>
-      <Flex gap="18px" mt="12px" wrap="wrap" fontFamily="mono" fontSize="12px" color="fg.muted">
-        <Text>{fmtRange(alert.firstT, alert.lastT)} UTC</Text>
-        {alert.subject && <Text>subject: {alert.subject}</Text>}
-        <Text>
-          {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
-        </Text>
-      </Flex>
+    <Stack key={alertId} gap="5" p="6">
+      <Stack gap="2">
+        <HStack gap="2">
+          <SeverityBadge severity={alert.severity} />
+          <StatusBadge status={alert.status} />
+          <Text fontSize="sm" color="fg.muted">
+            {alert.ruleId} · {ruleName(alert.ruleId)}
+          </Text>
+        </HStack>
+        <Heading size="xl">{alert.title}</Heading>
+        <HStack gap="4" wrap="wrap" fontSize="sm" color="fg.muted">
+          <Text>{fmtRange(alert.firstT, alert.lastT)} UTC</Text>
+          {alert.subject && <Text>Subject: {alert.subject}</Text>}
+          <Text>
+            {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
+          </Text>
+        </HStack>
+      </Stack>
 
-      <Flex mt="22px" align="center" gap="16px" wrap="wrap">
-        <Segmented
-          label="Status"
+      <HStack gap="3">
+        <Text fontSize="sm" fontWeight="medium">
+          Status
+        </Text>
+        <SegmentGroup.Root
+          size="sm"
           value={alert.status}
-          options={STATUS_OPTIONS}
-          onChange={(status) => updateAlert(alert.id, { status }).then(load)}
-        />
-      </Flex>
+          onValueChange={(e) => updateAlert(alert.id, { status: e.value }).then(load)}
+        >
+          <SegmentGroup.Indicator />
+          <SegmentGroup.Items items={STATUS_ITEMS} />
+        </SegmentGroup.Root>
+        <Text fontSize="xs" color="fg.muted">
+          Shortcuts 1 / 2 / 3
+        </Text>
+      </HStack>
 
       {alert.incident != null && (
-        <Flex
-          mt="18px"
-          gap="12px"
-          align="center"
-          p="12px 14px"
-          bg="accent.soft"
-          borderWidth="1px"
-          borderColor="accent.solid"
-          borderStyle="dashed"
-          rounded="md"
-          wrap="wrap"
-        >
-          <Link2 size={15} color={cv('accent.solid')} />
-          <Text fontSize="13px" fontWeight="600">
-            Part of incident {alert.incident}
-          </Text>
-          <Text fontSize="13px" color="fg.muted">
-            These alerts share evidence or the same subject close in time:
-          </Text>
-          {related.map((r) => (
-            <chakra.button
-              key={r.id}
-              onClick={() => nav(`/alerts/${r.id}`)}
-              display="inline-flex"
-              gap="6px"
-              alignItems="center"
-              px="8px"
-              h="24px"
-              rounded="full"
-              borderWidth="1px"
-              borderColor="lg.lineStrong"
-              bg="lg.raised"
-              fontFamily="mono"
-              fontSize="11.5px"
-              _hover={{ borderColor: 'fg' }}
-            >
-              <StatusMark status={r.status} size={10} /> {r.ruleId}
-            </chakra.button>
-          ))}
-        </Flex>
+        <Alert.Root status="info" variant="surface">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Part of incident {alert.incident}</Alert.Title>
+            <Alert.Description>
+              These alerts share evidence or the same subject close in time:
+              <HStack mt="2" gap="2" wrap="wrap">
+                {related.map((r) => (
+                  <Button
+                    key={r.id}
+                    size="xs"
+                    variant="outline"
+                    onClick={() => nav(`/alerts/${r.id}`)}
+                  >
+                    {r.ruleId}
+                    <StatusBadge status={r.status} size="xs" />
+                  </Button>
+                ))}
+              </HStack>
+            </Alert.Description>
+          </Alert.Content>
+        </Alert.Root>
       )}
 
-      <Block label="What the rule saw">
-        <Text fontSize="16.5px" lineHeight="1.6">
-          {alert.summary}
-        </Text>
-      </Block>
+      <Section title="What the rule saw">
+        <Text>{alert.summary}</Text>
+      </Section>
 
-      <Block label="Why it may matter">
+      <Section title="Why it may matter">
         <Explanation alertId={alert.id} explanation={explanation} onChanged={load} />
-      </Block>
+      </Section>
 
-      <Block label="What to verify next">
+      <Section title="What to verify next">
         <Checklist alertId={alert.id} items={rule?.verify ?? []} />
-      </Block>
+      </Section>
 
-      <Block label="Evidence">
+      <Section title="Evidence">
         <Evidence events={events} total={alert.evidenceTotal} />
-      </Block>
+      </Section>
 
-      <Block label="Your notes">
+      <Section title="Your notes">
         <Notes alertId={alert.id} initial={alert.note} />
-      </Block>
-    </Box>
+      </Section>
+    </Stack>
   )
 }

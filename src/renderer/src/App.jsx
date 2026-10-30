@@ -4,10 +4,11 @@ import { Box, Flex } from '@chakra-ui/react'
 import { useTheme } from 'next-themes'
 import { api } from './lib/api.js'
 import { useApp } from './state/AppState.jsx'
-import { Rail, TopBar } from './components/Shell.jsx'
+import { Sidebar, TopBar } from './components/Shell.jsx'
 import { NAV } from './lib/nav.js'
 import { CommandPalette } from './components/CommandPalette.jsx'
-import { DropOverlay, Toasts } from './components/Overlays.jsx'
+import { DropOverlay } from './components/Overlays.jsx'
+import { Toaster } from './components/toaster.jsx'
 import Overview from './pages/Overview.jsx'
 import TimelinePage from './pages/TimelinePage.jsx'
 import Alerts from './pages/Alerts.jsx'
@@ -19,9 +20,9 @@ export default function App() {
   const { resolvedTheme } = useTheme()
   const [palette, setPalette] = useState(false)
 
-  // keep the native title-bar buttons readable in either theme
+  // keep the native window frame in step with the chosen theme
   useEffect(() => {
-    if (resolvedTheme) api.setTitleBarTheme(resolvedTheme !== 'light').catch(() => {})
+    if (resolvedTheme) api.setTitleBarTheme(resolvedTheme === 'dark').catch(() => {})
   }, [resolvedTheme])
 
   useEffect(() => {
@@ -48,8 +49,8 @@ export default function App() {
   const goImport = useCallback(() => nav('/import'), [nav])
 
   return (
-    <Flex h="100vh" bg="lg.canvas" color="fg" overflow="hidden">
-      <Rail />
+    <Flex h="100vh" bg="bg" color="fg" overflow="hidden">
+      <Sidebar />
       <Flex direction="column" flex="1" minW="0">
         <TopBar onPalette={() => setPalette(true)} />
         <Box as="main" flex="1" minH="0" overflowY="auto" id="main">
@@ -64,7 +65,7 @@ export default function App() {
       </Flex>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <DropOverlay onImported={goImport} />
-      <Toasts />
+      <Toaster />
     </Flex>
   )
 }

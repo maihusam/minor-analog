@@ -45,20 +45,19 @@ export function fmtOffset(ms) {
   return `+${Math.floor(s / 3600)}h${p2(Math.floor((s % 3600) / 60))}`
 }
 
+// Severity and status map onto Chakra's own colour palettes.
 export const SEV = {
-  critical: { label: 'Critical', rank: 0 },
-  high: { label: 'High', rank: 1 },
-  medium: { label: 'Medium', rank: 2 },
-  low: { label: 'Low', rank: 3 }
+  critical: { label: 'Critical', rank: 0, palette: 'red' },
+  high: { label: 'High', rank: 1, palette: 'orange' },
+  medium: { label: 'Medium', rank: 2, palette: 'yellow' },
+  low: { label: 'Low', rank: 3, palette: 'gray' }
 }
-// Chakra keeps the dot in its variable names (--chakra-colors-sev\.critical), so build them in one place.
-// Nested built-in groups (fg, bg, border) are joined with hyphens instead.
-export const cv = (token) =>
-  `var(--chakra-colors-${/^(fg|bg|border)\./.test(token) ? token.replace('.', '-') : token.replace(/\./g, '\\.')})`
-export const sevColor = (s) => cv(`sev.${s}`)
-export const sevSoft = (s) => cv(`sevbg.${s}`)
-
 export const STATUS_LABEL = { new: 'New', investigating: 'Investigating', resolved: 'Resolved' }
+export const STATUS_PALETTE = { new: 'blue', investigating: 'purple', resolved: 'green' }
+
+// CSS variable for a Chakra colour token, for the few places (SVG) that cannot take style props.
+export const cv = (token) => `var(--chakra-colors-${token.replace(/\./g, '-')})`
+export const sevColor = (s) => cv(`${SEV[s].palette}.solid`)
 
 export const ruleName = (id) => RULE_BY_ID[id]?.name ?? id
 export const ruleShort = (id) => RULE_BY_ID[id]?.short ?? id

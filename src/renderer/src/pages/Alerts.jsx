@@ -1,13 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Box, chakra, Flex, Text } from '@chakra-ui/react'
-import { ArrowUpDown, Search, ShieldCheck, X } from 'lucide-react'
+import {
+  Badge,
+  Box,
+  Flex,
+  Heading,
+  HStack,
+  Input,
+  InputGroup,
+  Kbd,
+  NativeSelect,
+  SegmentGroup,
+  Stack,
+  Tag,
+  Text
+} from '@chakra-ui/react'
+import { Search, ShieldCheck } from 'lucide-react'
 import { RULE_META } from '@shared/ruleMeta.js'
 import { useApp } from '../state/AppState.jsx'
-import { Chip, Eyebrow, Kbd, SeverityMark, StatusMark } from '../components/ui.jsx'
+import { SeverityBadge, StatusBadge } from '../components/common.jsx'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
-import { fmtNum, fmtStampShort, SEV, STATUS_LABEL } from '../lib/format.js'
+import { fmtNum, fmtStampShort, SEV } from '../lib/format.js'
 
 const SEVS = ['critical', 'high', 'medium', 'low']
 
@@ -17,7 +31,7 @@ export default function Alerts() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [sev, setSev] = useState(null)
+  const [sev, setSev] = useState('')
   const [status, setStatus] = useState('open') // 'open' hides resolved
   const [sort, setSort] = useState('severity')
   const searchRef = useRef(null)
@@ -53,7 +67,7 @@ export default function Alerts() {
     return list
   }, [alerts, search, sev, status, sort, rule])
 
-  // open the first alert automatically on wide screens, so the panel is never empty
+  // open the first alert automatically, so the detail panel is never empty
   useEffect(() => {
     if (!selectedId && shown.length)
       nav(`/alerts/${shown[0].id}${params.toString() ? '?' + params : ''}`, { replace: true })
@@ -99,245 +113,181 @@ export default function Alerts() {
   }
 
   return (
-    <Flex h="100%" minH="0">
-      <Flex
-        direction="column"
-        w="420px"
-        flex="none"
-        borderRightWidth="1px"
-        borderColor="lg.line"
-        minH="0"
-      >
-        <Box p="16px 16px 12px" borderBottomWidth="1px" borderColor="lg.line">
-          <Flex align="baseline" justify="space-between">
-            <Text as="h1" fontFamily="heading" fontSize="26px" letterSpacing="-0.015em">
-              Alerts
-            </Text>
-            <Text className="num" fontFamily="mono" fontSize="12px" color="fg.subtle">
+    <Flex h="full" minH="0">
+      <Flex direction="column" w="md" flex="none" borderRightWidth="1px" minH="0">
+        <Stack gap="3" p="4" borderBottomWidth="1px">
+          <HStack justify="space-between">
+            <Heading size="lg">Alerts</Heading>
+            <Text fontSize="sm" color="fg.muted">
               {shown.length} of {fmtNum(alerts.length)}
             </Text>
-          </Flex>
-          <Flex
-            align="center"
-            gap="8px"
-            h="34px"
-            px="10px"
-            mt="12px"
-            borderWidth="1px"
-            borderColor="lg.lineStrong"
-            rounded="sm"
-            bg="lg.panel"
-            _focusWithin={{ borderColor: 'fg' }}
+          </HStack>
+
+          <InputGroup
+            startElement={<Search size={14} />}
+            endElement={!search ? <Kbd>/</Kbd> : undefined}
           >
-            <Search size={14} />
-            <chakra.input
+            <Input
               ref={searchRef}
+              size="sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search title, user, IP"
               aria-label="Search alerts"
-              flex="1"
-              bg="transparent"
-              outline="none"
-              fontSize="13px"
-              _placeholder={{ color: 'fg.subtle' }}
             />
-            {search ? (
-              <chakra.button
-                aria-label="Clear search"
-                onClick={() => setSearch('')}
-                color="fg.subtle"
+          </InputGroup>
+
+          <SegmentGroup.Root
+            size="sm"
+            value={status}
+            onValueChange={(e) => setStatus(e.value)}
+            w="full"
+          >
+            <SegmentGroup.Indicator />
+            <SegmentGroup.Items
+              items={[
+                { value: 'open', label: `Open (${counts.open})` },
+                { value: 'resolved', label: `Resolved (${counts.resolved})` },
+                { value: 'all', label: 'All' }
+              ]}
+            />
+          </SegmentGroup.Root>
+
+          <HStack gap="2">
+            <NativeSelect.Root size="sm">
+              <NativeSelect.Field
+                aria-label="Filter by severity"
+                value={sev}
+                onChange={(e) => setSev(e.target.value)}
               >
-                <X size={14} />
-              </chakra.button>
-            ) : (
-              <Kbd>/</Kbd>
-            )}
-          </Flex>
-          <Flex gap="6px" mt="10px" wrap="wrap">
-            <Chip active={!sev} onClick={() => setSev(null)}>
-              Any
-            </Chip>
-            {SEVS.map((s) => (
-              <Chip
-                key={s}
-                active={sev === s}
-                onClick={() => setSev(sev === s ? null : s)}
-                count={counts[s]}
-                disabled={!counts[s]}
-                style={!counts[s] ? { opacity: 0.4 } : undefined}
+                <option value="">Any severity</option>
+                {SEVS.map((s) => (
+                  <option key={s} value={s} disabled={!counts[s]}>
+                    {SEV[s].label} ({counts[s]})
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+            <NativeSelect.Root size="sm">
+              <NativeSelect.Field
+                aria-label="Sort alerts"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
               >
-                <SeverityMark severity={s} size={9} /> {SEV[s].label}
-              </Chip>
-            ))}
-          </Flex>
-          <Flex gap="6px" mt="8px" wrap="wrap" align="center">
-            <Chip active={status === 'open'} onClick={() => setStatus('open')} count={counts.open}>
-              Open
-            </Chip>
-            <Chip
-              active={status === 'resolved'}
-              onClick={() => setStatus('resolved')}
-              count={counts.resolved}
-            >
-              Resolved
-            </Chip>
-            <Chip active={status === 'all'} onClick={() => setStatus('all')}>
-              All
-            </Chip>
-            <Box flex="1" />
-            <chakra.button
-              onClick={() => setSort(sort === 'severity' ? 'time' : 'severity')}
-              display="inline-flex"
-              alignItems="center"
-              gap="5px"
-              fontSize="12px"
-              color="fg.muted"
-              _hover={{ color: 'fg' }}
-              title="Change sort order"
-            >
-              <ArrowUpDown size={13} /> {sort === 'severity' ? 'By severity' : 'By time'}
-            </chakra.button>
-          </Flex>
+                <option value="severity">Sort by severity</option>
+                <option value="time">Sort by time</option>
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          </HStack>
+
           {rule && (
-            <Flex mt="10px" align="center" gap="8px" fontSize="12.5px">
-              <Text color="fg.muted">Rule</Text>
-              <Text fontFamily="mono">
-                {rule} · {RULE_META.find((r) => r.id === rule)?.short}
+            <HStack>
+              <Text fontSize="sm" color="fg.muted">
+                Filtered by
               </Text>
-              <chakra.button
-                aria-label="Clear rule filter"
-                onClick={clearRule}
-                color="fg.subtle"
-                _hover={{ color: 'fg' }}
-              >
-                <X size={14} />
-              </chakra.button>
-            </Flex>
+              <Tag.Root>
+                <Tag.Label>
+                  {rule} · {RULE_META.find((r) => r.id === rule)?.short}
+                </Tag.Label>
+                <Tag.EndElement>
+                  <Tag.CloseTrigger aria-label="Clear rule filter" onClick={clearRule} />
+                </Tag.EndElement>
+              </Tag.Root>
+            </HStack>
           )}
-        </Box>
+        </Stack>
 
         <Box ref={listRef} flex="1" overflowY="auto" role="listbox" aria-label="Alerts">
           {shown.length === 0 && (
-            <Flex
-              direction="column"
-              align="center"
-              textAlign="center"
-              px="30px"
-              py="60px"
-              color="fg.muted"
-              gap="10px"
-            >
-              <ShieldCheck size={28} strokeWidth={1.4} />
-              <Text fontFamily="heading" fontSize="20px" color="fg">
+            <Stack align="center" textAlign="center" px="8" py="12" color="fg.muted" gap="2">
+              <ShieldCheck size={28} />
+              <Text fontWeight="medium" color="fg">
                 {alerts.length === 0 ? 'No alerts' : 'Nothing matches'}
               </Text>
-              <Text fontSize="13px">
+              <Text fontSize="sm">
                 {alerts.length === 0
                   ? `None of the ${summary ? 8 - summary.skippedRules.length : 8} checks found anything in this file.`
                   : 'Loosen a filter, or search for something else.'}
               </Text>
-            </Flex>
+            </Stack>
           )}
           {shown.map((a) => {
             const on = a.id === selectedId
             return (
-              <chakra.button
+              <Box
                 key={a.id}
+                as="button"
                 role="option"
                 aria-selected={on}
                 aria-current={on ? 'true' : undefined}
                 onClick={() => nav(`/alerts/${a.id}${params.toString() ? '?' + params : ''}`)}
-                display="grid"
-                gridTemplateColumns="14px 1fr"
-                gap="12px"
-                w="100%"
-                textAlign="left"
-                px="16px"
-                py="12px"
+                display="block"
+                w="full"
+                textAlign="start"
+                px="4"
+                py="3"
                 borderBottomWidth="1px"
-                borderColor="lg.line"
-                position="relative"
-                bg={on ? 'lg.sunken' : 'transparent'}
-                _hover={{ bg: 'lg.sunken' }}
-                opacity={a.status === 'resolved' ? 0.62 : 1}
+                bg={on ? 'blue.subtle' : undefined}
+                _hover={{ bg: on ? 'blue.subtle' : 'bg.muted' }}
+                opacity={a.status === 'resolved' ? 0.6 : 1}
               >
-                {on && (
-                  <Box position="absolute" left="0" top="0" bottom="0" w="3px" bg="accent.solid" />
-                )}
-                <Box pt="3px">
-                  <SeverityMark severity={a.severity} size={12} />
-                </Box>
-                <Box minW="0">
-                  <Flex justify="space-between" gap="10px" align="baseline">
-                    <Text fontFamily="mono" fontSize="11px" color="fg.subtle" whiteSpace="nowrap">
-                      {a.ruleId} · {fmtStampShort(a.firstT)}
-                    </Text>
-                    <Flex align="center" gap="6px" title={STATUS_LABEL[a.status]}>
-                      {a.incident != null && (
-                        <Text
-                          fontFamily="mono"
-                          fontSize="10px"
-                          letterSpacing="0.06em"
-                          color="accent.solid"
-                        >
-                          INC {a.incident}
-                        </Text>
-                      )}
-                      <StatusMark status={a.status} size={11} />
-                    </Flex>
-                  </Flex>
-                  <Text fontSize="14px" fontWeight="550" lineHeight="1.3" mt="2px" lineClamp={2}>
-                    {a.title}
+                <HStack gap="2" mb="1" wrap="wrap">
+                  <SeverityBadge severity={a.severity} size="xs" />
+                  <Text fontSize="xs" color="fg.muted">
+                    {a.ruleId} · {fmtStampShort(a.firstT)}
                   </Text>
-                  {a.subject && (
-                    <Text fontFamily="mono" fontSize="11.5px" color="fg.muted" mt="2px" truncate>
-                      {a.subject}
-                    </Text>
-                  )}
-                </Box>
-              </chakra.button>
+                  <HStack gap="1" ml="auto">
+                    {a.incident != null && (
+                      <Badge size="xs" colorPalette="purple">
+                        Incident {a.incident}
+                      </Badge>
+                    )}
+                    {a.status !== 'new' && <StatusBadge status={a.status} size="xs" />}
+                  </HStack>
+                </HStack>
+                <Text fontWeight="medium" lineClamp={2}>
+                  {a.title}
+                </Text>
+                {a.subject && (
+                  <Text fontSize="sm" color="fg.muted" truncate>
+                    {a.subject}
+                  </Text>
+                )}
+              </Box>
             )
           })}
         </Box>
 
-        <Flex
-          gap="16px"
-          px="16px"
-          h="34px"
-          align="center"
-          borderTopWidth="1px"
-          borderColor="lg.line"
-          fontSize="11.5px"
-          color="fg.subtle"
+        <HStack
+          gap="4"
+          px="4"
+          h="9"
           flex="none"
+          borderTopWidth="1px"
+          fontSize="xs"
+          color="fg.muted"
         >
-          <Flex gap="5px" align="center">
+          <HStack gap="1">
             <Kbd>J</Kbd>
             <Kbd>K</Kbd> move
-          </Flex>
-          <Flex gap="5px" align="center">
+          </HStack>
+          <HStack gap="1">
             <Kbd>1</Kbd>
             <Kbd>2</Kbd>
-            <Kbd>3</Kbd> status
-          </Flex>
-        </Flex>
+            <Kbd>3</Kbd> set status
+          </HStack>
+        </HStack>
       </Flex>
 
       <Box flex="1" overflowY="auto" minW="0">
         {selectedId ? (
           <AlertDetail alertId={selectedId} />
         ) : (
-          <Flex
-            h="100%"
-            align="center"
-            justify="center"
-            direction="column"
-            color="fg.subtle"
-            gap="8px"
-          >
-            <Eyebrow>No alert selected</Eyebrow>
-            <Text fontSize="14px">Pick one from the list.</Text>
+          <Flex h="full" align="center" justify="center" direction="column" color="fg.muted">
+            <Text fontWeight="medium">No alert selected</Text>
+            <Text fontSize="sm">Pick one from the list.</Text>
           </Flex>
         )}
       </Box>
