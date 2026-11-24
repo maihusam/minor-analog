@@ -8,7 +8,7 @@ export function Provider({ children }) {
         attribute="class"
         defaultTheme="light"
         disableTransitionOnChange
-        storageKey="logguard-theme"
+        storageKey="analog-theme"
       >
         {children}
       </ThemeProvider>

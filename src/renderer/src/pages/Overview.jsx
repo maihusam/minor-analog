@@ -39,7 +39,7 @@ export function EmptyHome() {
         <VStack textAlign="center">
           <EmptyState.Title>No log file imported yet</EmptyState.Title>
           <EmptyState.Description maxW="lg">
-            Give LogGuard a CSV of security logs. It checks eight patterns of suspicious behaviour,
+            Give Analog a CSV of security logs. It checks eight patterns of suspicious behaviour,
             groups related alerts together, and explains each one in plain language, all without
             leaving this computer. You can also drop a file anywhere in this window.
           </EmptyState.Description>

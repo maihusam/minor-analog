@@ -179,7 +179,7 @@ export function registerIpc({ db, getWindow }) {
     const win = getWindow()
     const pick = await dialog.showSaveDialog(win, {
       title: 'Export report',
-      defaultPath: `LogGuard report - ${base}.pdf`,
+      defaultPath: `Analog report - ${base}.pdf`,
       filters: [
         { name: 'PDF document', extensions: ['pdf'] },
         { name: 'HTML page', extensions: ['html'] }

@@ -58,7 +58,7 @@ export function Sidebar() {
     >
       <HStack gap="2" px="5" h="14" borderBottomWidth="1px">
         <ShieldCheck size={22} />
-        <Heading size="md">LogGuard</Heading>
+        <Heading size="md">Analog</Heading>
       </HStack>
 
       <Stack gap="1" p="3" flex="1">

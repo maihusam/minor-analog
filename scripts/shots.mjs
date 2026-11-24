@@ -11,8 +11,8 @@ const result = spawnSync(electron, ['.'], {
   stdio: 'inherit',
   env: {
     ...process.env,
-    LOGGUARD_SHOTS: resolve('.shots'),
-    LOGGUARD_USERDATA: mkdtempSync(join(tmpdir(), 'logguard-shots-'))
+    ANALOG_SHOTS: resolve('.shots'),
+    ANALOG_USERDATA: mkdtempSync(join(tmpdir(), 'analog-shots-'))
   }
 })
 process.exit(result.status ?? 1)

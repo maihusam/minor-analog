@@ -1,5 +1,5 @@
-appId: com.logguard.app
-productName: LogGuard
+appId: com.analog.app
+productName: Analog
 directories:
   buildResources: build
 files:
@@ -13,7 +13,7 @@ extraResources:
 asarUnpack:
   - resources/**
 win:
-  executableName: LogGuard
+  executableName: Analog
   target:
     - target: portable
       arch: x64

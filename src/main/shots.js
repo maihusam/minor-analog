@@ -1,5 +1,5 @@
-// Development helper: LOGGUARD_SHOTS=<dir> launches the app, imports the sample
-// file, writes PNG screenshots of each screen in both themes, then quits.
+// Development helper: ANALOG_SHOTS=<dir> launches the app, imports the sample
+// file, writes PNG screenshots of each screen in the light theme, then quits.
 // A small stand-in for Ollama is started so the AI-generated state can be seen.
 import { app } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -66,7 +66,7 @@ function mockOllama() {
 }
 
 export async function runShots(win, db) {
-  const out = process.env.LOGGUARD_SHOTS
+  const out = process.env.ANALOG_SHOTS
   mkdirSync(out, { recursive: true })
   const server = mockOllama()
 
@@ -104,9 +104,9 @@ export async function runShots(win, db) {
   )
   writeFileSync(join(out, 'vars.txt'), names)
 
-  for (const theme of ['dark', 'light']) {
+  for (const theme of ['light']) {
     await run(
-      `localStorage.setItem('logguard-theme', '${theme}'); localStorage.setItem('lg-active', '${res.importId}')`
+      `localStorage.setItem('analog-theme', '${theme}'); localStorage.setItem('lg-active', '${res.importId}')`
     )
     win.webContents.reload()
     await sleep(1800)
@@ -118,6 +118,9 @@ export async function runShots(win, db) {
       `document.querySelector('svg [role=button]')?.dispatchEvent(new MouseEvent('click', {bubbles:true}))`
     )
     await shot(`${theme}-3-alerts`, `#/alerts/${byRule('R2').id}`)
+    for (const rule of ['R3', 'R7', 'R4', 'R8']) {
+      await shot(`${theme}-3-alerts-${rule}`, `#/alerts/${byRule(rule).id}`, 900)
+    }
     await shot(`${theme}-4-import`, '#/import')
     await shot(
       `${theme}-5-palette`,

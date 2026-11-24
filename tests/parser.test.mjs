@@ -12,7 +12,7 @@ const data = generateDataset({ rows: 3000, seed: 3 })
 const fixtures = makeFixtures(data.rows)
 
 function fileWith(name, content) {
-  const dir = mkdtempSync(join(tmpdir(), 'logguard-'))
+  const dir = mkdtempSync(join(tmpdir(), 'analog-'))
   const path = join(dir, name)
   writeFileSync(path, content, 'utf8')
   return path

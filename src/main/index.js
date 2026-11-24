@@ -36,17 +36,17 @@ function createWindow() {
 }
 
 // Lets a development run keep its data away from the real app data.
-if (process.env.LOGGUARD_USERDATA) app.setPath('userData', process.env.LOGGUARD_USERDATA)
+if (process.env.ANALOG_USERDATA) app.setPath('userData', process.env.ANALOG_USERDATA)
 
 app.whenReady().then(async () => {
-  app.setAppUserModelId('com.logguard.app')
+  app.setAppUserModelId('com.analog.app')
   nativeTheme.themeSource = 'light'
 
-  const db = openDb(join(app.getPath('userData'), 'logguard.db'))
+  const db = openDb(join(app.getPath('userData'), 'analog.db'))
   registerIpc({ db, getWindow: () => mainWindow })
   const win = createWindow()
 
-  if (process.env.LOGGUARD_SHOTS) {
+  if (process.env.ANALOG_SHOTS) {
     const { runShots } = await import('./shots.js')
     runShots(win, db).catch((err) => {
       console.error('[shots]', err)
