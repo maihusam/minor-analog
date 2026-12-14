@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Center, Heading, Stack, Text } from '@chakra-ui/react'
 import { FileUp } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
+import ShinyText from '../reactbits/ShinyText/ShinyText.jsx'
 
 /** Full-window drop target: a CSV dropped anywhere starts an import. */
 export function DropOverlay({ onImported }) {
@@ -61,22 +61,14 @@ export function DropOverlay({ onImported }) {
 
   if (!over) return null
   return (
-    <Center position="fixed" inset="0" zIndex="overlay" bg="bg/90" p="6" pointerEvents="none">
-      <Center
-        w="full"
-        h="full"
-        borderWidth="2px"
-        borderStyle="dashed"
-        borderColor="blue.solid"
-        rounded="lg"
-        bg="blue.subtle"
-      >
-        <Stack align="center" gap="2">
-          <FileUp size={40} />
-          <Heading size="2xl">Drop to analyse</Heading>
-          <Text color="fg.muted">Everything is processed on this computer.</Text>
-        </Stack>
-      </Center>
-    </Center>
+    <div className="drop">
+      <div>
+        <FileUp size={40} />
+        <p className="hero-title">
+          <ShinyText text="Drop to analyse" color="var(--fg)" shineColor="var(--accent)" />
+        </p>
+        <p className="muted">Everything is processed on this computer.</p>
+      </div>
+    </div>
   )
 }

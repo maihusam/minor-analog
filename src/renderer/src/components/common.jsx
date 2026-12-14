@@ -1,30 +1,25 @@
-import { Badge, Box, Heading, HStack, Stack, Text } from '@chakra-ui/react'
-import { SEV, STATUS_LABEL, STATUS_PALETTE } from '../lib/format.js'
+import BlurText from '../reactbits/BlurText/BlurText.jsx'
+import { Badge } from './ui.jsx'
+import { SEV, STATUS_LABEL } from '../lib/format.js'
 
-export function SeverityBadge({ severity, ...rest }) {
-  return (
-    <Badge colorPalette={SEV[severity].palette} variant="subtle" {...rest}>
-      {SEV[severity].label}
-    </Badge>
-  )
+export function SeverityBadge({ severity }) {
+  return <Badge tone={severity}>{SEV[severity].label}</Badge>
 }
 
-export function StatusBadge({ status, ...rest }) {
-  return (
-    <Badge colorPalette={STATUS_PALETTE[status]} variant="surface" {...rest}>
-      {STATUS_LABEL[status]}
-    </Badge>
-  )
+export function StatusBadge({ status }) {
+  return <Badge tone={status}>{STATUS_LABEL[status]}</Badge>
 }
 
 export function PageHeader({ title, description, children }) {
   return (
-    <HStack justify="space-between" align="flex-start" gap="4" wrap="wrap">
-      <Stack gap="1">
-        <Heading size="2xl">{title}</Heading>
-        {description && <Text color="fg.muted">{description}</Text>}
-      </Stack>
-      {children && <Box>{children}</Box>}
-    </HStack>
+    <div className="row spread top wrap">
+      <div className="stack stack--tight">
+        <div className="page-title" role="heading" aria-level={1}>
+          <BlurText key={title} text={title} delay={80} distance={16} stepDuration={0.25} />
+        </div>
+        {description && <p className="muted">{description}</p>}
+      </div>
+      {children}
+    </div>
   )
 }

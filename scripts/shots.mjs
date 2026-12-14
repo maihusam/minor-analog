@@ -1,4 +1,4 @@
-// Usage: npm run shots   -> writes PNGs of every screen (both themes) to ./.shots
+// Usage: pnpm shots   -> writes PNGs of every screen (both themes) to ./.shots
 // Uses a throwaway data folder so your real cases are untouched.
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'

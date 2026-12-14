@@ -1,17 +1,15 @@
-import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { ThemeProvider } from 'next-themes'
+import './tailwind.css'
 
 export function Provider({ children }) {
   return (
-    <ChakraProvider value={defaultSystem}>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="light"
-        disableTransitionOnChange
-        storageKey="analog-theme"
-      >
-        {children}
-      </ThemeProvider>
-    </ChakraProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      disableTransitionOnChange
+      storageKey="analog-theme"
+    >
+      {children}
+    </ThemeProvider>
   )
 }

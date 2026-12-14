@@ -1,24 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import {
-  Badge,
-  Box,
-  Flex,
-  Heading,
-  HStack,
-  Input,
-  InputGroup,
-  Kbd,
-  NativeSelect,
-  SegmentGroup,
-  Stack,
-  Tag,
-  Text
-} from '@chakra-ui/react'
-import { Search, ShieldCheck } from 'lucide-react'
+import { ShieldCheck, X } from 'lucide-react'
+import { RiSearchLine } from '@remixicon/react'
 import { RULE_META } from '@shared/ruleMeta.js'
 import { useApp } from '../state/AppState.jsx'
 import { SeverityBadge, StatusBadge } from '../components/common.jsx'
+import { Badge, Button, Pick, Segment } from '../components/ui.jsx'
+import { Input } from '@/components/base/input/input'
+import { Kbd } from '@/components/base/kbd/kbd'
+import AnimatedList from '../reactbits/AnimatedList/AnimatedList.jsx'
+import { useColors } from '../theme/useColors.js'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
 import { fmtNum, fmtStampShort, SEV } from '../lib/format.js'
@@ -35,7 +26,7 @@ export default function Alerts() {
   const [status, setStatus] = useState('open') // 'open' hides resolved
   const [sort, setSort] = useState('severity')
   const searchRef = useRef(null)
-  const listRef = useRef(null)
+  const { theme, accent } = useColors()
   const rule = params.get('rule')
 
   const selectedId = id ? Number(id) : null
@@ -73,13 +64,12 @@ export default function Alerts() {
       nav(`/alerts/${shown[0].id}${params.toString() ? '?' + params : ''}`, { replace: true })
   }, [selectedId, shown, nav, params])
 
-  useEffect(() => {
-    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [selectedId])
-
   // J/K and arrows move, 1/2/3 set the status, / searches
   useEffect(() => {
     const onKey = (e) => {
+      // already used by a control, or a dialog is in front
+      if (e.defaultPrevented || document.querySelector('[role="dialog"], [role="alertdialog"]'))
+        return
       const el = document.activeElement
       const typing =
         el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
@@ -112,185 +102,151 @@ export default function Alerts() {
     setParams(params, { replace: true })
   }
 
+  const open = (alertId) => nav(`/alerts/${alertId}${params.toString() ? '?' + params : ''}`)
+
   return (
-    <Flex h="full" minH="0">
-      <Flex direction="column" w="md" flex="none" borderRightWidth="1px" minH="0">
-        <Stack gap="3" p="4" borderBottomWidth="1px">
-          <HStack justify="space-between">
-            <Heading size="lg">Alerts</Heading>
-            <Text fontSize="sm" color="fg.muted">
+    <div className="alerts">
+      <div className="alerts-side">
+        <div className="alerts-tools">
+          <div className="row spread">
+            <h1 style={{ fontSize: 18 }}>Alerts</h1>
+            <span className="small muted">
               {shown.length} of {fmtNum(alerts.length)}
-            </Text>
-          </HStack>
+            </span>
+          </div>
 
-          <InputGroup
-            startElement={<Search size={14} />}
-            endElement={!search ? <Kbd>/</Kbd> : undefined}
-          >
-            <Input
-              ref={searchRef}
-              size="sm"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search title, user, IP"
-              aria-label="Search alerts"
-            />
-          </InputGroup>
+          <Input
+            ref={searchRef}
+            size="small"
+            aria-label="Search alerts"
+            placeholder="Search title, user, IP"
+            value={search}
+            onChange={setSearch}
+            leadingIcon={RiSearchLine}
+            trailingAddon={search ? null : <Kbd>/</Kbd>}
+          />
 
-          <SegmentGroup.Root
-            size="sm"
+          <Segment
+            label="Filter by status"
+            items={[
+              { value: 'open', label: `Open (${counts.open})` },
+              { value: 'resolved', label: `Resolved (${counts.resolved})` },
+              { value: 'all', label: 'All' }
+            ]}
             value={status}
-            onValueChange={(e) => setStatus(e.value)}
-            w="full"
-          >
-            <SegmentGroup.Indicator />
-            <SegmentGroup.Items
-              items={[
-                { value: 'open', label: `Open (${counts.open})` },
-                { value: 'resolved', label: `Resolved (${counts.resolved})` },
-                { value: 'all', label: 'All' }
-              ]}
-            />
-          </SegmentGroup.Root>
+            onChange={setStatus}
+          />
 
-          <HStack gap="2">
-            <NativeSelect.Root size="sm">
-              <NativeSelect.Field
-                aria-label="Filter by severity"
-                value={sev}
-                onChange={(e) => setSev(e.target.value)}
-              >
-                <option value="">Any severity</option>
-                {SEVS.map((s) => (
-                  <option key={s} value={s} disabled={!counts[s]}>
-                    {SEV[s].label} ({counts[s]})
-                  </option>
-                ))}
-              </NativeSelect.Field>
-              <NativeSelect.Indicator />
-            </NativeSelect.Root>
-            <NativeSelect.Root size="sm">
-              <NativeSelect.Field
-                aria-label="Sort alerts"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="severity">Sort by severity</option>
-                <option value="time">Sort by time</option>
-              </NativeSelect.Field>
-              <NativeSelect.Indicator />
-            </NativeSelect.Root>
-          </HStack>
+          <div className="row">
+            <Pick
+              label="Filter by severity"
+              size="sm"
+              options={[
+                { value: 'any', label: 'Any severity' },
+                ...SEVS.map((v) => ({ value: v, label: `${SEV[v].label} (${counts[v]})` }))
+              ]}
+              value={sev || 'any'}
+              onChange={(v) => setSev(v === 'any' ? '' : v)}
+            />
+            <Pick
+              label="Sort alerts"
+              size="sm"
+              options={[
+                { value: 'severity', label: 'Sort by severity' },
+                { value: 'time', label: 'Sort by time' }
+              ]}
+              value={sort}
+              onChange={setSort}
+            />
+          </div>
 
           {rule && (
-            <HStack>
-              <Text fontSize="sm" color="fg.muted">
-                Filtered by
-              </Text>
-              <Tag.Root>
-                <Tag.Label>
-                  {rule} · {RULE_META.find((r) => r.id === rule)?.short}
-                </Tag.Label>
-                <Tag.EndElement>
-                  <Tag.CloseTrigger aria-label="Clear rule filter" onClick={clearRule} />
-                </Tag.EndElement>
-              </Tag.Root>
-            </HStack>
+            <div className="row row--tight">
+              <span className="small muted">Filtered by</span>
+              <Badge>
+                {rule} · {RULE_META.find((r) => r.id === rule)?.short}
+              </Badge>
+              <Button
+                size="sm"
+                iconOnly
+                leadingIcon={X}
+                aria-label="Clear rule filter"
+                onClick={clearRule}
+              />
+            </div>
           )}
-        </Stack>
+        </div>
 
-        <Box ref={listRef} flex="1" overflowY="auto" role="listbox" aria-label="Alerts">
-          {shown.length === 0 && (
-            <Stack align="center" textAlign="center" px="8" py="12" color="fg.muted" gap="2">
+        <div className="alerts-list">
+          {shown.length === 0 ? (
+            <div className="empty">
               <ShieldCheck size={28} />
-              <Text fontWeight="medium" color="fg">
-                {alerts.length === 0 ? 'No alerts' : 'Nothing matches'}
-              </Text>
-              <Text fontSize="sm">
+              <p className="strong">{alerts.length === 0 ? 'No alerts' : 'Nothing matches'}</p>
+              <p className="small">
                 {alerts.length === 0
                   ? `None of the ${summary ? 8 - summary.skippedRules.length : 8} checks found anything in this file.`
                   : 'Loosen a filter, or search for something else.'}
-              </Text>
-            </Stack>
+              </p>
+            </div>
+          ) : (
+            <AnimatedList
+              className="fill"
+              items={shown}
+              theme={theme}
+              accentColor={accent}
+              frame={false}
+              width="100%"
+              maxHeight="none"
+              radius={12}
+              gap={8}
+              fadeSize={24}
+              animateOnce
+              stagger={0.03}
+              selectOnHover={false}
+              enableArrowNavigation={false}
+              followSelection
+              selectedIndex={shown.findIndex((a) => a.id === selectedId)}
+              onItemSelect={(a) => open(a.id)}
+              renderItem={(a) => (
+                <div className={`grow alerts-item${a.status === 'resolved' ? ' resolved' : ''}`}>
+                  <div className="row row--tight wrap">
+                    <SeverityBadge severity={a.severity} />
+                    <span className="tiny muted">
+                      {a.ruleId} · {fmtStampShort(a.firstT)}
+                    </span>
+                    <span className="row row--tight push">
+                      {a.incident != null && <Badge tone="purple">Incident {a.incident}</Badge>}
+                      {a.status !== 'new' && <StatusBadge status={a.status} />}
+                    </span>
+                  </div>
+                  <p className="strong clamp2">{a.title}</p>
+                  {a.subject && <p className="small muted truncate">{a.subject}</p>}
+                </div>
+              )}
+            />
           )}
-          {shown.map((a) => {
-            const on = a.id === selectedId
-            return (
-              <Box
-                key={a.id}
-                as="button"
-                role="option"
-                aria-selected={on}
-                aria-current={on ? 'true' : undefined}
-                onClick={() => nav(`/alerts/${a.id}${params.toString() ? '?' + params : ''}`)}
-                display="block"
-                w="full"
-                textAlign="start"
-                px="4"
-                py="3"
-                borderBottomWidth="1px"
-                bg={on ? 'blue.subtle' : undefined}
-                _hover={{ bg: on ? 'blue.subtle' : 'bg.muted' }}
-                opacity={a.status === 'resolved' ? 0.6 : 1}
-              >
-                <HStack gap="2" mb="1" wrap="wrap">
-                  <SeverityBadge severity={a.severity} size="xs" />
-                  <Text fontSize="xs" color="fg.muted">
-                    {a.ruleId} · {fmtStampShort(a.firstT)}
-                  </Text>
-                  <HStack gap="1" ml="auto">
-                    {a.incident != null && (
-                      <Badge size="xs" colorPalette="purple">
-                        Incident {a.incident}
-                      </Badge>
-                    )}
-                    {a.status !== 'new' && <StatusBadge status={a.status} size="xs" />}
-                  </HStack>
-                </HStack>
-                <Text fontWeight="medium" lineClamp={2}>
-                  {a.title}
-                </Text>
-                {a.subject && (
-                  <Text fontSize="sm" color="fg.muted" truncate>
-                    {a.subject}
-                  </Text>
-                )}
-              </Box>
-            )
-          })}
-        </Box>
+        </div>
 
-        <HStack
-          gap="4"
-          px="4"
-          h="9"
-          flex="none"
-          borderTopWidth="1px"
-          fontSize="xs"
-          color="fg.muted"
-        >
-          <HStack gap="1">
-            <Kbd>J</Kbd>
-            <Kbd>K</Kbd> move
-          </HStack>
-          <HStack gap="1">
-            <Kbd>1</Kbd>
-            <Kbd>2</Kbd>
-            <Kbd>3</Kbd> set status
-          </HStack>
-        </HStack>
-      </Flex>
+        <div className="alerts-hint tiny muted">
+          <span>
+            <Kbd>J</Kbd> <Kbd>K</Kbd> move
+          </span>
+          <span>
+            <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> set status
+          </span>
+        </div>
+      </div>
 
-      <Box flex="1" overflowY="auto" minW="0">
+      <div className="alerts-detail">
         {selectedId ? (
           <AlertDetail alertId={selectedId} />
         ) : (
-          <Flex h="full" align="center" justify="center" direction="column" color="fg.muted">
-            <Text fontWeight="medium">No alert selected</Text>
-            <Text fontSize="sm">Pick one from the list.</Text>
-          </Flex>
+          <div className="empty">
+            <p className="strong">No alert selected</p>
+            <p className="small">Pick one from the list.</p>
+          </div>
         )}
-      </Box>
-    </Flex>
+      </div>
+    </div>
   )
 }

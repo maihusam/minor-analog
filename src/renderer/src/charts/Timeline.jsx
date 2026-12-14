@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Badge, Box, Flex, Text } from '@chakra-ui/react'
 import { RULE_META } from '@shared/ruleMeta.js'
 import {
   cv,
@@ -12,6 +11,7 @@ import {
   sevColor,
   SEV
 } from '../lib/format.js'
+import { Badge } from '../components/ui.jsx'
 
 const LANES = RULE_META.map((r) => r.id)
 const STEPS = [
@@ -137,7 +137,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
   const barW = Math.max(1, (data.bucketMs / (geo.to - geo.from)) * geo.innerW - 1)
 
   return (
-    <Box ref={wrap} position="relative" w="100%" userSelect="none" style={{ height: geo.height }}>
+    <div ref={wrap} className="timeline" style={{ height: geo.height }}>
       {width > 0 && (
         <svg
           width={width}
@@ -179,7 +179,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   <text
                     x={x1 + 4}
                     y={geo.top + 10}
-                    fontFamily="var(--chakra-fonts-body)"
+                    fontFamily="var(--font)"
                     fontSize="11"
                     fontWeight="600"
                     fill={cv('blue.solid')}
@@ -219,7 +219,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                 x={L.padL - 14}
                 y={geo.top + 11}
                 textAnchor="end"
-                fontFamily="var(--chakra-fonts-body)"
+                fontFamily="var(--font)"
                 fontSize="11"
                 fill={cv('fg.subtle')}
               >
@@ -231,7 +231,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                 x={L.padL - 14}
                 y={geo.top + 28}
                 textAnchor="end"
-                fontFamily="var(--chakra-fonts-body)"
+                fontFamily="var(--font)"
                 fontSize="11"
                 fill={cv('fg.subtle')}
               >
@@ -260,7 +260,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   x={variant === 'full' ? L.padL - 14 : L.padL - 8}
                   y={y + L.lane / 2 + 3.5}
                   textAnchor="end"
-                  fontFamily="var(--chakra-fonts-body)"
+                  fontFamily="var(--font)"
                   fontSize={variant === 'full' ? 11 : 9.5}
                   fill={on ? cv('fg') : cv('fg.subtle')}
                   fontWeight={on ? 600 : 400}
@@ -289,7 +289,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                     x={x}
                     y={geo.height - 8}
                     textAnchor="middle"
-                    fontFamily="var(--chakra-fonts-body)"
+                    fontFamily="var(--font)"
                     fontSize="10.5"
                     fontWeight={tk.strong ? 600 : 400}
                     fill={tk.strong ? cv('fg') : cv('fg.subtle')}
@@ -391,7 +391,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                 x={Math.min(Math.max(hover.x - 44, 2), width - 90) + 44}
                 y={geo.height - 10}
                 textAnchor="middle"
-                fontFamily="var(--chakra-fonts-body)"
+                fontFamily="var(--font)"
                 fontSize="10.5"
                 fill={cv('fg.inverted')}
               >
@@ -416,47 +416,26 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
       )}
 
       {tip && (
-        <Box
-          position="absolute"
-          pointerEvents="none"
-          zIndex={3}
-          left={`${Math.min(Math.max(tip.x + 12, 8), Math.max(width - 270, 8))}px`}
-          top={`${geo.lanesTop + LANES.indexOf(tip.alert.ruleId) * L.lane + L.lane + 6}px`}
-          w="64"
-          bg="bg.panel"
-          borderWidth="1px"
-          rounded="md"
-          p="3"
-          shadow="md"
+        <div
+          className="tip"
+          style={{
+            left: Math.min(Math.max(tip.x + 12, 8), Math.max(width - 270, 8)),
+            top: geo.lanesTop + LANES.indexOf(tip.alert.ruleId) * L.lane + L.lane + 6
+          }}
         >
-          <Badge colorPalette={SEV[tip.alert.severity].palette} mb="1">
+          <Badge tone={tip.alert.severity}>
             {SEV[tip.alert.severity].label} · {tip.alert.ruleId}
           </Badge>
-          <Text fontSize="sm" fontWeight="medium">
-            {tip.alert.title}
-          </Text>
-          <Text fontSize="xs" color="fg.muted" mt="1">
-            {ruleName(tip.alert.ruleId)}
-          </Text>
-          <Text fontSize="xs" color="fg.muted">
-            {fmtStamp(tip.alert.firstT)} UTC
-          </Text>
-        </Box>
+          <p className="small strong">{tip.alert.title}</p>
+          <p className="tiny muted">{ruleName(tip.alert.ruleId)}</p>
+          <p className="tiny muted">{fmtStamp(tip.alert.firstT)} UTC</p>
+        </div>
       )}
 
       {data.buckets.length === 0 && (
-        <Flex
-          position="absolute"
-          inset="0"
-          align="center"
-          justify="center"
-          color="fg.muted"
-          fontSize="sm"
-        >
-          No events in this range
-        </Flex>
+        <div className="overlay-note small muted">No events in this range</div>
       )}
-    </Box>
+    </div>
   )
 }
 

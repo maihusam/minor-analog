@@ -45,19 +45,18 @@ export function fmtOffset(ms) {
   return `+${Math.floor(s / 3600)}h${p2(Math.floor((s % 3600) / 60))}`
 }
 
-// Severity and status map onto Chakra's own colour palettes.
+// Severity and status names; their colours are the `tone-*` classes in theme/app.css.
 export const SEV = {
-  critical: { label: 'Critical', rank: 0, palette: 'red' },
-  high: { label: 'High', rank: 1, palette: 'orange' },
-  medium: { label: 'Medium', rank: 2, palette: 'yellow' },
-  low: { label: 'Low', rank: 3, palette: 'gray' }
+  critical: { label: 'Critical', rank: 0 },
+  high: { label: 'High', rank: 1 },
+  medium: { label: 'Medium', rank: 2 },
+  low: { label: 'Low', rank: 3 }
 }
 export const STATUS_LABEL = { new: 'New', investigating: 'Investigating', resolved: 'Resolved' }
-export const STATUS_PALETTE = { new: 'blue', investigating: 'purple', resolved: 'green' }
 
-// CSS variable for a Chakra colour token, for the few places (SVG) that cannot take style props.
-export const cv = (token) => `var(--chakra-colors-${token.replace(/\./g, '-')})`
-export const sevColor = (s) => cv(`${SEV[s].palette}.solid`)
+// CSS variable for a theme colour, for the places (SVG) that set colours as attributes.
+export const cv = (token) => `var(--c-${token.replace(/\./g, '-')})`
+export const sevColor = (s) => cv(`sev.${s}`)
 
 export const ruleName = (id) => RULE_BY_ID[id]?.name ?? id
 export const ruleShort = (id) => RULE_BY_ID[id]?.short ?? id

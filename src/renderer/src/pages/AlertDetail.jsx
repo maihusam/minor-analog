@@ -1,46 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Alert,
-  Badge,
-  Box,
-  Button,
-  Card,
-  Checkbox,
-  Heading,
-  HStack,
-  SegmentGroup,
-  Spinner,
-  Stack,
-  Table,
-  Text,
-  Textarea
-} from '@chakra-ui/react'
-import { Bot, FileText, RotateCw } from 'lucide-react'
+import { Bot, FileText, Info, RotateCw } from 'lucide-react'
 import { RULE_BY_ID } from '@shared/ruleMeta.js'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { SeverityBadge, StatusBadge } from '../components/common.jsx'
+import {
+  Badge,
+  Button,
+  Card,
+  Check,
+  DataTable,
+  Notice,
+  Segment,
+  Spinner
+} from '../components/ui.jsx'
+import { Textarea } from '@/components/base/textarea/textarea'
 import { fmtOffset, fmtRange, fmtStamp, fmtNum, ruleName, STATUS_LABEL } from '../lib/format.js'
 
 const STATUS_ITEMS = ['new', 'investigating', 'resolved'].map((value) => ({
   value,
   label: STATUS_LABEL[value]
 }))
-
-function Section({ title, children, right }) {
-  return (
-    <Card.Root>
-      <Card.Header>
-        <HStack justify="space-between">
-          <Card.Title>{title}</Card.Title>
-          {right}
-        </HStack>
-      </Card.Header>
-      <Card.Body>{children}</Card.Body>
-    </Card.Root>
-  )
-}
 
 function Explanation({ alertId, explanation, onChanged }) {
   const { ollama, toast, explain } = useApp()
@@ -64,40 +45,36 @@ function Explanation({ alertId, explanation, onChanged }) {
 
   if (!explanation) {
     return (
-      <HStack color="fg.muted">
-        {pending && <Spinner size="sm" />}
-        <Text>{pending ? 'Writing an explanation…' : 'No explanation yet.'}</Text>
-      </HStack>
+      <div className="row muted">
+        {pending && <Spinner />}
+        <p>{pending ? 'Writing an explanation…' : 'No explanation yet.'}</p>
+      </div>
     )
   }
 
   return (
-    <Stack gap="3">
-      <Text>{explanation.text}</Text>
-      <HStack gap="3" wrap="wrap">
-        <Badge colorPalette={ai ? 'blue' : 'gray'} variant="subtle">
+    <div className="stack">
+      <p>{explanation.text}</p>
+      <div className="row wrap">
+        <Badge tone={ai ? 'blue' : 'gray'}>
           {ai ? <Bot size={12} /> : <FileText size={12} />}
           {ai ? 'AI-generated · advisory' : 'Standard description'}
         </Badge>
-        {ai ? (
-          <Text fontSize="sm" color="fg.muted">
-            {explanation.model} · {(explanation.durationMs / 1000).toFixed(1)} s
-          </Text>
-        ) : (
-          <Text fontSize="sm" color="fg.muted">
-            {ollama?.running
+        <p className="small muted">
+          {ai
+            ? `${explanation.model} · ${(explanation.durationMs / 1000).toFixed(1)} s`
+            : ollama?.running
               ? 'The model was unavailable or its answer was unusable.'
               : 'Ollama is not running.'}
-          </Text>
-        )}
+        </p>
         {canRetry && (
-          <Button size="xs" variant="outline" ml="auto" onClick={retry} disabled={busy}>
-            {busy ? <Spinner size="xs" /> : <RotateCw size={12} />}
+          <Button size="sm" className="push" onClick={retry} disabled={busy}>
+            {busy ? <Spinner /> : <RotateCw size={12} />}
             {ai ? 'Rewrite' : 'Ask the model'}
           </Button>
         )}
-      </HStack>
-    </Stack>
+      </div>
+    </div>
   )
 }
 
@@ -121,70 +98,60 @@ function Checklist({ alertId, items }) {
     }
   }
   return (
-    <Stack gap="3">
+    <div className="stack stack--tight">
       {items.map((text, i) => (
-        <Checkbox.Root key={i} checked={done.includes(i)} onCheckedChange={() => toggle(i)}>
-          <Checkbox.HiddenInput />
-          <Checkbox.Control />
-          <Checkbox.Label
-            color={done.includes(i) ? 'fg.muted' : undefined}
-            textDecoration={done.includes(i) ? 'line-through' : undefined}
-          >
-            {text}
-          </Checkbox.Label>
-        </Checkbox.Root>
+        <Check key={`${alertId}-${i}`} checked={done.includes(i)} onChange={() => toggle(i)}>
+          {text}
+        </Check>
       ))}
-    </Stack>
+    </div>
   )
 }
 
-const TYPE_PALETTE = { LOGIN_FAILED: 'red', LOGIN_SUCCESS: 'green' }
+const TYPE_TONE = { LOGIN_FAILED: 'red', LOGIN_SUCCESS: 'green' }
 
 function Evidence({ events, total }) {
   const t0 = events[0]?.t ?? 0
   const detail = (e) => e.filePath || e.message || (e.port != null ? `port ${e.port}` : '')
   return (
-    <Stack gap="2">
-      <Table.ScrollArea borderWidth="1px" rounded="md" maxH="96">
-        <Table.Root size="sm" stickyHeader>
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeader>Offset</Table.ColumnHeader>
-              <Table.ColumnHeader>Time (UTC)</Table.ColumnHeader>
-              <Table.ColumnHeader>User</Table.ColumnHeader>
-              <Table.ColumnHeader>Client IP</Table.ColumnHeader>
-              <Table.ColumnHeader>Type</Table.ColumnHeader>
-              <Table.ColumnHeader>Detail</Table.ColumnHeader>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {events.map((e) => (
-              <Table.Row key={e.id}>
-                <Table.Cell color="fg.muted" whiteSpace="nowrap">
-                  {fmtOffset(e.t - t0)}
-                </Table.Cell>
-                <Table.Cell whiteSpace="nowrap">{fmtStamp(e.t)}</Table.Cell>
-                <Table.Cell>{e.user || '—'}</Table.Cell>
-                <Table.Cell>{e.ip || '—'}</Table.Cell>
-                <Table.Cell>
-                  <Badge colorPalette={TYPE_PALETTE[e.type] || 'gray'} variant="surface">
-                    {e.type}
-                  </Badge>
-                </Table.Cell>
-                <Table.Cell color="fg.muted" maxW="xs" truncate title={detail(e)}>
-                  {detail(e)}
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table.Body>
-        </Table.Root>
-      </Table.ScrollArea>
+    <div className="stack">
+      <DataTable
+        scroll
+        label="Evidence events"
+        columns={[
+          { id: 'offset', label: 'Offset' },
+          { id: 'time', label: 'Time (UTC)' },
+          { id: 'user', label: 'User' },
+          { id: 'ip', label: 'Client IP' },
+          { id: 'type', label: 'Type' },
+          { id: 'detail', label: 'Detail' }
+        ]}
+        rows={events.map((e) => ({
+          id: e.id,
+          cells: [
+            <span key="o" className="muted nowrap">
+              {fmtOffset(e.t - t0)}
+            </span>,
+            <span key="t" className="nowrap">
+              {fmtStamp(e.t)}
+            </span>,
+            e.user || '—',
+            e.ip || '—',
+            <Badge key="y" tone={TYPE_TONE[e.type] || 'gray'}>
+              {e.type}
+            </Badge>,
+            <span key="d" className="muted truncate clip block" title={detail(e)}>
+              {detail(e)}
+            </span>
+          ]
+        }))}
+      />
       {total > events.length && (
-        <Text fontSize="sm" color="fg.muted">
+        <p className="small muted">
           Showing the first {events.length} of {fmtNum(total)} events.
-        </Text>
+        </p>
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -215,13 +182,14 @@ function Notes({ alertId, initial }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   return (
-    <Stack gap="1">
+    <div className="stack stack--tight">
       <Textarea
+        aria-label="Analyst notes"
+        rows={5}
         value={text}
-        onChange={(e) => {
-          setText(e.target.value)
+        onChange={(v) => {
+          setText(v)
           clearTimeout(timer.current)
-          const v = e.target.value
           timer.current = setTimeout(() => flush(v), 700)
         }}
         onBlur={() => {
@@ -229,18 +197,16 @@ function Notes({ alertId, initial }) {
           flush(text)
         }}
         placeholder="What did you find? Who did you ask? Notes stay with the case and appear in the exported report."
-        aria-label="Analyst notes"
-        minH="28"
       />
-      <Text fontSize="sm" color="fg.muted" textAlign="end" minH="5">
+      <p className="small muted" style={{ textAlign: 'right', minHeight: 20 }}>
         {saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Saved' : ''}
-      </Text>
-    </Stack>
+      </p>
+    </div>
   )
 }
 
 export function AlertDetail({ alertId, refreshKey }) {
-  const { updateAlert, explain } = useApp()
+  const { alerts, updateAlert, explain } = useApp()
   const nav = useNavigate()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
@@ -264,97 +230,77 @@ export function AlertDetail({ alertId, refreshKey }) {
     if (explain && (explain.alertId === alertId || explain.done === explain.total)) load()
   }, [explain, alertId, load])
 
-  if (error)
-    return (
-      <Box p="6" color="fg.muted">
-        {error}
-      </Box>
-    )
+  if (error) return <div className="detail muted">{error}</div>
   if (!data) return null
   const { alert, events, explanation, related } = data
   const rule = RULE_BY_ID[alert.ruleId]
+  // the shared list is updated first, so the keyboard shortcuts show up here too
+  const status = alerts.find((a) => a.id === alert.id)?.status ?? alert.status
 
   return (
-    <Stack key={alertId} gap="5" p="6">
-      <Stack gap="2">
-        <HStack gap="2">
+    <div key={alertId} className="detail">
+      <div className="stack">
+        <div className="row row--tight">
           <SeverityBadge severity={alert.severity} />
-          <StatusBadge status={alert.status} />
-          <Text fontSize="sm" color="fg.muted">
+          <StatusBadge status={status} />
+          <span className="small muted">
             {alert.ruleId} · {ruleName(alert.ruleId)}
-          </Text>
-        </HStack>
-        <Heading size="xl">{alert.title}</Heading>
-        <HStack gap="4" wrap="wrap" fontSize="sm" color="fg.muted">
-          <Text>{fmtRange(alert.firstT, alert.lastT)} UTC</Text>
-          {alert.subject && <Text>Subject: {alert.subject}</Text>}
-          <Text>
+          </span>
+        </div>
+        <h2 style={{ fontSize: 20 }}>{alert.title}</h2>
+        <div className="row wrap small muted">
+          <span>{fmtRange(alert.firstT, alert.lastT)} UTC</span>
+          {alert.subject && <span>Subject: {alert.subject}</span>}
+          <span>
             {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
-          </Text>
-        </HStack>
-      </Stack>
+          </span>
+        </div>
+      </div>
 
-      <HStack gap="3">
-        <Text fontSize="sm" fontWeight="medium">
-          Status
-        </Text>
-        <SegmentGroup.Root
-          size="sm"
-          value={alert.status}
-          onValueChange={(e) => updateAlert(alert.id, { status: e.value }).then(load)}
-        >
-          <SegmentGroup.Indicator />
-          <SegmentGroup.Items items={STATUS_ITEMS} />
-        </SegmentGroup.Root>
-        <Text fontSize="xs" color="fg.muted">
-          Shortcuts 1 / 2 / 3
-        </Text>
-      </HStack>
+      <div className="row">
+        <span className="small strong">Status</span>
+        <Segment
+          label="Status"
+          items={STATUS_ITEMS}
+          value={status}
+          onChange={(v) => updateAlert(alert.id, { status: v }).then(load)}
+        />
+        <span className="tiny muted">Shortcuts 1 / 2 / 3</span>
+      </div>
 
       {alert.incident != null && (
-        <Alert.Root status="info" variant="surface">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>Part of incident {alert.incident}</Alert.Title>
-            <Alert.Description>
-              These alerts share evidence or the same subject close in time:
-              <HStack mt="2" gap="2" wrap="wrap">
-                {related.map((r) => (
-                  <Button
-                    key={r.id}
-                    size="xs"
-                    variant="outline"
-                    onClick={() => nav(`/alerts/${r.id}`)}
-                  >
-                    {r.ruleId}
-                    <StatusBadge status={r.status} size="xs" />
-                  </Button>
-                ))}
-              </HStack>
-            </Alert.Description>
-          </Alert.Content>
-        </Alert.Root>
+        <Notice icon={Info} title={`Part of incident ${alert.incident}`}>
+          These alerts share evidence or the same subject close in time:
+          <div className="row wrap" style={{ marginTop: 8 }}>
+            {related.map((r) => (
+              <Button key={r.id} size="sm" onClick={() => nav(`/alerts/${r.id}`)}>
+                {r.ruleId}
+                <StatusBadge status={r.status} />
+              </Button>
+            ))}
+          </div>
+        </Notice>
       )}
 
-      <Section title="What the rule saw">
-        <Text>{alert.summary}</Text>
-      </Section>
+      <Card title="What the rule saw">
+        <p>{alert.summary}</p>
+      </Card>
 
-      <Section title="Why it may matter">
+      <Card title="Why it may matter">
         <Explanation alertId={alert.id} explanation={explanation} onChanged={load} />
-      </Section>
+      </Card>
 
-      <Section title="What to verify next">
+      <Card title="What to verify next">
         <Checklist alertId={alert.id} items={rule?.verify ?? []} />
-      </Section>
+      </Card>
 
-      <Section title="Evidence">
+      <Card title="Evidence">
         <Evidence events={events} total={alert.evidenceTotal} />
-      </Section>
+      </Card>
 
-      <Section title="Your notes">
+      <Card title="Your notes">
         <Notes alertId={alert.id} initial={alert.note} />
-      </Section>
-    </Stack>
+      </Card>
+    </div>
   )
 }

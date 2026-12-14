@@ -1,5 +1,5 @@
 // Development helper: ANALOG_SHOTS=<dir> launches the app, imports the sample
-// file, writes PNG screenshots of each screen in the light theme, then quits.
+// file, writes PNG screenshots of each screen in both themes, then quits.
 // A small stand-in for Ollama is started so the AI-generated state can be seen.
 import { app } from 'electron'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -99,12 +99,7 @@ export async function runShots(win, db) {
 
   win.webContents.reload()
   await sleep(1800)
-  const names = await run(
-    '(function(){var n=document.styleSheets.length,c=0,hit="";for(var i=0;i<n;i++){try{var rs=document.styleSheets[i].cssRules;c+=rs.length;for(var j=0;j<rs.length;j++){var t=rs[j].cssText;var k=t.indexOf("sev");if(k>-1&&!hit)hit=t.slice(Math.max(0,k-120),k+200)}}catch(e){hit+="ERR "+e.message}}var cs=getComputedStyle(document.documentElement);return "sheets="+n+" rules="+c+" computed="+cs.getPropertyValue("--chakra-colors-sev-critical")+"|"+cs.getPropertyValue("--chakra-colors-lg-canvas")+"|"+cs.getPropertyValue("--chakra-fonts-heading")+" HIT="+hit})()'
-  )
-  writeFileSync(join(out, 'vars.txt'), names)
-
-  for (const theme of ['light']) {
+  for (const theme of ['light', 'dark']) {
     await run(
       `localStorage.setItem('analog-theme', '${theme}'); localStorage.setItem('lg-active', '${res.importId}')`
     )
@@ -129,7 +124,7 @@ export async function runShots(win, db) {
       `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))`
     )
     await run(
-      `document.activeElement && document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
+      `(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
     )
     await sleep(500)
     await shot(
@@ -139,7 +134,7 @@ export async function runShots(win, db) {
       `Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('Ollama'))?.click()`
     )
     await run(
-      `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
+      `(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
     )
     await sleep(400)
     await shot(

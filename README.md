@@ -15,13 +15,13 @@ Offline, AI-assisted security log analysis for isolated networks. Import a CSV o
 
 **The portable app (Windows 10/11):** run `Analog-1.0.0-portable.exe`. Nothing to install. On the first screen choose **Try the sample dataset**, or drop your own CSV on the window.
 
-**From source** (Node.js 22 or newer):
+**From source** (Node.js 22 or newer, and [pnpm](https://pnpm.io)):
 
 ```
-npm install
-npm run dev          # development window
-npm test             # 40 automated tests
-npm run build:win    # builds dist/Analog-1.0.0-portable.exe
+pnpm install
+pnpm dev                 # development window
+pnpm test             # 40 automated tests
+pnpm build:win       # builds dist/Analog-1.0.0-portable.exe
 ```
 
 **For explanations**, install [Ollama](https://ollama.com) and pull a model, for example `ollama pull qwen2.5:0.5b`. Without Ollama everything else works and alerts show a standard description. Pick the model from the Ollama pill in the top bar, and use *Rewrite all explanations* to compare models.
@@ -62,10 +62,10 @@ Measured on a synthetic dataset (20,000 events, one planted example of each patt
 
 | Command | What it does |
 |---|---|
-| `npm run gen:data` | Regenerate `sample-data/logs.csv` and the broken-file fixtures |
-| `npm run gen:big` | A 500,000-row file for scale tests |
-| `npm run bench` | Time parse, detect, save and query at 100k, 500k and 1M rows |
-| `npm run shots` | Screenshots of every screen into `.shots/` |
+| `pnpm gen:data` | Regenerate `sample-data/logs.csv` and the broken-file fixtures |
+| `pnpm gen:big` | A 500,000-row file for scale tests |
+| `pnpm bench` | Time parse, detect, save and query at 100k, 500k and 1M rows |
+| `pnpm shots` | Screenshots of every screen into `.shots/` |
 
 ## Limits
 

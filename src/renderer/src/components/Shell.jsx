@@ -1,183 +1,109 @@
-import { useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import {
-  Badge,
-  Box,
-  Button,
-  Checkbox,
-  Code,
-  Flex,
-  Heading,
-  HStack,
-  IconButton,
-  Kbd,
-  Menu,
-  Popover,
-  Portal,
-  RadioGroup,
-  Spacer,
-  Spinner,
-  Stack,
-  Status,
-  Text
-} from '@chakra-ui/react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from 'next-themes'
-import {
-  Check,
-  ChevronsUpDown,
-  FileUp,
-  Moon,
-  RotateCw,
-  Search,
-  ShieldCheck,
-  Sun
-} from 'lucide-react'
+import { RotateCw, Search } from 'lucide-react'
+import { Dialog as AriaDialog, DialogTrigger, Pressable } from 'react-aria-components'
+import { Popover } from '@animate-ui/react/primitives/react-aria/popover'
+import { Kbd } from '@/components/base/kbd/kbd'
+import LineSidebar from '../reactbits/LineSidebar/LineSidebar.jsx'
+import { Button, Check, Pick, Spinner, Toggle } from './ui.jsx'
+import logo from '../assets/logo.svg'
 import { api } from '../lib/api.js'
 import { NAV } from '../lib/nav.js'
 import { useApp } from '../state/AppState.jsx'
-import { fmtImported, fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.js'
 
 export function Sidebar() {
   const { alerts } = useApp()
   const { pathname } = useLocation()
+  const nav = useNavigate()
   const { resolvedTheme, setTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
   const openNew = alerts.filter(
     (a) => a.status === 'new' && (a.severity === 'critical' || a.severity === 'high')
   ).length
+  const active = NAV.findIndex((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)))
 
   return (
-    <Flex
-      as="nav"
-      aria-label="Main"
-      direction="column"
-      w="60"
-      flex="none"
-      bg="bg.subtle"
-      borderRightWidth="1px"
-    >
-      <HStack gap="2" px="5" h="14" borderBottomWidth="1px">
-        <ShieldCheck size={22} />
-        <Heading size="md">Analog</Heading>
-      </HStack>
+    <aside className="sidebar" aria-label="Main">
+      <div className="brand">
+        <img src={logo} width={28} height={28} alt="" />
+        Analog
+      </div>
 
-      <Stack gap="1" p="3" flex="1">
-        {NAV.map(({ to, label, icon: Icon, end }) => {
-          const active = end ? pathname === to : pathname.startsWith(to)
-          return (
-            <Button
-              key={to}
-              asChild
-              variant={active ? 'subtle' : 'ghost'}
-              colorPalette={active ? 'blue' : 'gray'}
-              justifyContent="flex-start"
-              w="full"
-            >
-              <NavLink to={to} aria-current={active ? 'page' : undefined}>
-                <Icon size={16} />
-                {label}
-                {to === '/alerts' && openNew > 0 && (
-                  <Badge colorPalette="red" variant="solid" ml="auto">
-                    {openNew}
-                  </Badge>
-                )}
-              </NavLink>
-            </Button>
-          )
-        })}
-      </Stack>
+      <LineSidebar
+        items={NAV.map((n) => ({
+          label: n.label,
+          badge: n.to === '/alerts' && openNew > 0 ? openNew : null
+        }))}
+        active={active < 0 ? 0 : active}
+        onItemClick={(i) => nav(NAV[i].to)}
+        accentColor="var(--accent)"
+        textColor="var(--fg-muted)"
+        markerColor="var(--emph)"
+        showIndex={false}
+        markerLength={22}
+        markerGap={10}
+        maxShift={12}
+        itemGap={26}
+        fontSize={0.95}
+      />
 
-      <HStack p="3" borderTopWidth="1px" justify="space-between">
-        <Text fontSize="sm" color="fg.muted">
-          {dark ? 'Dark mode' : 'Light mode'}
-        </Text>
-        <IconButton
-          aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-          variant="ghost"
-          size="sm"
-          onClick={() => setTheme(dark ? 'light' : 'dark')}
-        >
-          {dark ? <Sun size={16} /> : <Moon size={16} />}
-        </IconButton>
-      </HStack>
-    </Flex>
+      <div className="sidebar-foot">
+        <span className="small muted">{dark ? 'Dark mode' : 'Light mode'}</span>
+        <Toggle label="Dark mode" checked={dark} onChange={(v) => setTheme(v ? 'dark' : 'light')} />
+      </div>
+    </aside>
   )
 }
 
 function ImportSelector() {
   const { imports, active, setActive } = useApp()
   const nav = useNavigate()
+  const options = [
+    ...(imports || []).map((i) => ({
+      value: String(i.id),
+      label: `${i.filename} · ${fmtNum(i.rowCount)} rows`,
+      tag: `${i.alertCount} alerts`
+    })),
+    { value: 'import', label: 'Import another file…' }
+  ]
 
   return (
-    <Menu.Root
-      positioning={{ placement: 'bottom-start' }}
-      onSelect={({ value }) => {
-        if (value === 'import') nav('/import')
-        else setActive(Number(value))
-      }}
-    >
-      <Menu.Trigger asChild>
-        <Button variant="outline" size="sm" maxW="md">
-          <Text color="fg.muted">Case</Text>
-          <Text truncate fontWeight="medium">
-            {active ? active.filename : 'No file imported'}
-          </Text>
-          {active && (
-            <Text color="fg.muted" whiteSpace="nowrap">
-              {fmtNum(active.rowCount)} rows
-            </Text>
-          )}
-          <ChevronsUpDown size={14} />
-        </Button>
-      </Menu.Trigger>
-      <Portal>
-        <Menu.Positioner>
-          <Menu.Content minW="80" maxH="80" overflowY="auto">
-            {(imports || []).map((i) => (
-              <Menu.Item key={i.id} value={String(i.id)}>
-                <Box w="4">{i.id === active?.id && <Check size={14} />}</Box>
-                <Box flex="1" minW="0">
-                  <Text truncate>{i.filename}</Text>
-                  <Text fontSize="xs" color="fg.muted">
-                    {fmtImported(i.importedAt)} UTC · {fmtNum(i.rowCount)} rows
-                  </Text>
-                </Box>
-                <Badge colorPalette={i.criticalCount ? 'red' : 'gray'}>{i.alertCount}</Badge>
-              </Menu.Item>
-            ))}
-            {imports && imports.length === 0 && (
-              <Text p="3" fontSize="sm" color="fg.muted">
-                Nothing imported yet.
-              </Text>
-            )}
-            <Menu.Separator />
-            <Menu.Item value="import">
-              <FileUp size={14} />
-              Import another file
-            </Menu.Item>
-          </Menu.Content>
-        </Menu.Positioner>
-      </Portal>
-    </Menu.Root>
+    <div className="row row--tight">
+      <span className="muted">Case</span>
+      <Pick
+        label="Case"
+        placeholder="No file imported"
+        options={options}
+        value={active ? String(active.id) : ''}
+        onChange={(v) => (v === 'import' ? nav('/import') : setActive(Number(v)))}
+      />
+    </div>
   )
 }
 
 function OllamaPopover() {
   const { ollama, settings, saveSettings, activeId, refreshOllama, toast, explain } = useApp()
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  useEffect(() => {
+    if (open) refreshOllama()
+  }, [open, refreshOllama])
+
   let label = 'Checking Ollama'
-  let color = 'gray'
+  let tone = 'gray'
   if (ollama) {
     if (!ollama.running) {
       label = 'Ollama offline'
-      color = 'red'
+      tone = 'red'
     } else if (!ollama.modelInstalled) {
       label = 'Model missing'
-      color = 'orange'
+      tone = 'orange'
     } else {
       label = `Ollama · ${ollama.model}`
-      color = 'green'
+      tone = 'green'
     }
   }
 
@@ -198,122 +124,97 @@ function OllamaPopover() {
   }
 
   return (
-    <Popover.Root
-      positioning={{ placement: 'bottom-end' }}
-      lazyMount
-      unmountOnExit
-      onOpenChange={(e) => e.open && refreshOllama()}
-    >
-      <Popover.Trigger asChild>
-        <Button variant="outline" size="sm">
-          {explain ? (
-            <>
-              <Spinner size="xs" />
-              Explaining {explain.done}/{explain.total}
-            </>
-          ) : (
-            <>
-              <Status.Root colorPalette={color} size="sm">
-                <Status.Indicator />
-              </Status.Root>
-              {label}
-            </>
-          )}
-        </Button>
-      </Popover.Trigger>
-      <Portal>
-        <Popover.Positioner>
-          <Popover.Content w="sm">
-            <Popover.Arrow />
-            <Popover.Body>
-              <Stack gap="4">
-                <Box>
-                  <Popover.Title fontWeight="semibold">Local model</Popover.Title>
-                  <Text fontSize="sm" color="fg.muted" mt="1">
-                    Rules decide what is suspicious. The model only writes the plain-language
-                    explanation, and everything stays on this machine.
-                  </Text>
-                </Box>
+    <div className="push">
+      <DialogTrigger isOpen={open} onOpenChange={setOpen}>
+        <Pressable>
+          <Button>
+            {explain ? (
+              <>
+                <Spinner />
+                Explaining {explain.done}/{explain.total}
+              </>
+            ) : (
+              <>
+                <span className={`status-dot tone-${tone}`} />
+                {label}
+              </>
+            )}
+          </Button>
+        </Pressable>
 
-                {!ollama?.running ? (
-                  <Text fontSize="sm" color="fg.error">
-                    Ollama is not running. Start it with <Code>ollama serve</Code>. Alerts still
-                    work, with standard descriptions.
-                  </Text>
-                ) : ollama.models.length === 0 ? (
-                  <Text fontSize="sm" color="fg.muted">
-                    No models installed. Run <Code>ollama pull {settings?.model}</Code>
-                  </Text>
-                ) : (
-                  <RadioGroup.Root
-                    value={settings?.model}
-                    onValueChange={(e) => saveSettings({ model: e.value })}
-                    size="sm"
-                  >
-                    <Stack gap="2" maxH="44" overflowY="auto">
-                      {ollama.models.map((m) => (
-                        <RadioGroup.Item key={m.name} value={m.name}>
-                          <RadioGroup.ItemHiddenInput />
-                          <RadioGroup.ItemIndicator />
-                          <RadioGroup.ItemText>
-                            {m.name}
-                            <Text as="span" color="fg.muted" ml="2">
-                              {m.params || ''} {m.sizeMb ? `· ${m.sizeMb} MB` : ''}
-                            </Text>
-                          </RadioGroup.ItemText>
-                        </RadioGroup.Item>
-                      ))}
-                    </Stack>
-                  </RadioGroup.Root>
-                )}
-                {ollama?.running && !ollama.modelInstalled && ollama.models.length > 0 && (
-                  <Text fontSize="sm" color="fg.warning">
-                    {settings?.model} is not installed. Pick one above or run ollama pull.
-                  </Text>
-                )}
+        <Popover className="pop" placement="bottom end" offset={8}>
+          <AriaDialog className="stack" aria-label="Local model">
+            <div>
+              <p className="strong">Local model</p>
+              <p className="small muted">
+                Rules decide what is suspicious. The model only writes the plain-language
+                explanation, and everything stays on this machine.
+              </p>
+            </div>
 
-                <Checkbox.Root
-                  checked={!!settings?.autoExplain}
-                  onCheckedChange={(e) => saveSettings({ autoExplain: !!e.checked })}
-                >
-                  <Checkbox.HiddenInput />
-                  <Checkbox.Control />
-                  <Checkbox.Label>Explain alerts automatically after an import</Checkbox.Label>
-                </Checkbox.Root>
+            {!ollama?.running ? (
+              <p className="small error-text">
+                Ollama is not running. Start it with <code>ollama serve</code>. Alerts still work,
+                with standard descriptions.
+              </p>
+            ) : ollama.models.length === 0 ? (
+              <p className="small muted">
+                No models installed. Run <code>ollama pull {settings?.model}</code>
+              </p>
+            ) : (
+              <Pick
+                label="Model"
+                placeholder="Pick a model"
+                options={ollama.models.map((m) => ({
+                  value: m.name,
+                  label: m.name,
+                  tag: [m.params, m.sizeMb && `${m.sizeMb} MB`].filter(Boolean).join(' · ')
+                }))}
+                value={settings?.model}
+                onChange={(model) => saveSettings({ model })}
+              />
+            )}
+            {ollama?.running && !ollama.modelInstalled && ollama.models.length > 0 && (
+              <p className="small warn-text">
+                {settings?.model} is not installed. Pick one above or run ollama pull.
+              </p>
+            )}
 
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy || !activeId || !ollama?.running || !ollama?.modelInstalled}
-                  onClick={regenerate}
-                >
-                  <RotateCw size={14} />
-                  Rewrite all explanations
-                </Button>
-              </Stack>
-            </Popover.Body>
-          </Popover.Content>
-        </Popover.Positioner>
-      </Portal>
-    </Popover.Root>
+            <Check
+              checked={!!settings?.autoExplain}
+              onChange={(autoExplain) => saveSettings({ autoExplain })}
+            >
+              Explain alerts after an import
+            </Check>
+
+            <Button
+              disabled={busy || !activeId || !ollama?.running || !ollama?.modelInstalled}
+              onClick={regenerate}
+            >
+              <RotateCw size={14} />
+              Rewrite all explanations
+            </Button>
+          </AriaDialog>
+        </Popover>
+      </DialogTrigger>
+    </div>
   )
 }
 
 export function TopBar({ onPalette }) {
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
   return (
-    <HStack h="14" px="6" gap="3" flex="none" borderBottomWidth="1px" bg="bg">
+    <header className="topbar">
       <ImportSelector />
-      <Spacer />
       <OllamaPopover />
-      <Button variant="outline" size="sm" onClick={onPalette} aria-label="Open command palette">
+      <Button onClick={onPalette} aria-label="Open command palette">
         <Search size={14} />
         Search
-        <HStack gap="1">
+        <span className="row row--tight">
           <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
           <Kbd>K</Kbd>
-        </HStack>
+        </span>
       </Button>
-    </HStack>
+    </header>
   )
 }

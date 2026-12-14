@@ -6,7 +6,7 @@ files:
   - '!**/.vscode/*'
   - '!{src,scripts,tests,sample-data,.claude,.shots}/**'
   - '!{electron.vite.config.*,eslint.config.mjs,.prettierrc*,.prettierignore,README.md,.eslintcache}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml,pnpm-workspace.yaml}'
 extraResources:
   - from: sample-data/logs.csv
     to: sample-data/logs.csv

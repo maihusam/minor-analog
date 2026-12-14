@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
-import { Box, Flex } from '@chakra-ui/react'
 import { useTheme } from 'next-themes'
 import { api } from './lib/api.js'
 import { useApp } from './state/AppState.jsx'
@@ -48,12 +47,14 @@ export default function App() {
 
   const goImport = useCallback(() => nav('/import'), [nav])
 
+  const closePalette = useCallback(() => setPalette(false), [])
+
   return (
-    <Flex h="100vh" bg="bg" color="fg" overflow="hidden">
+    <div className="app">
       <Sidebar />
-      <Flex direction="column" flex="1" minW="0">
+      <div className="main-col">
         <TopBar onPalette={() => setPalette(true)} />
-        <Box as="main" flex="1" minH="0" overflowY="auto" id="main">
+        <main className="main" id="main">
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/timeline" element={<TimelinePage />} />
@@ -61,11 +62,11 @@ export default function App() {
             <Route path="/import" element={<ImportPage />} />
             <Route path="*" element={<Overview />} />
           </Routes>
-        </Box>
-      </Flex>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+        </main>
+      </div>
+      <CommandPalette open={palette} onClose={closePalette} />
       <DropOverlay onImported={goImport} />
       <Toaster />
-    </Flex>
+    </div>
   )
 }

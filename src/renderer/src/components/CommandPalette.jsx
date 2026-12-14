@@ -1,21 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  Badge,
-  Box,
-  CloseButton,
-  Dialog,
-  Flex,
-  HStack,
-  Input,
-  InputGroup,
-  Kbd,
-  Portal,
-  Stack,
-  Text
-} from '@chakra-ui/react'
 import { useTheme } from 'next-themes'
-import { FileDown, FileUp, Moon, Search, Sparkles } from 'lucide-react'
+import { FileDown, FileUp, Moon, Sparkles } from 'lucide-react'
+import {
+  CommandPalette as BoardPalette,
+  CommandPaletteItem,
+  CommandPaletteSection
+} from '@/components/base/command-palette/command-palette'
+import { Badge } from './ui.jsx'
 import { useApp } from '../state/AppState.jsx'
 import { exportReport } from '../lib/actions.js'
 import { NAV } from '../lib/nav.js'
@@ -26,13 +18,9 @@ export function CommandPalette({ open, onClose }) {
   const nav = useNavigate()
   const { resolvedTheme, setTheme } = useTheme()
   const [query, setQuery] = useState('')
-  const [index, setIndex] = useState(0)
-  const listRef = useRef(null)
-
   useEffect(() => {
     if (open) {
       setQuery('')
-      setIndex(0)
     }
   }, [open])
 
@@ -135,140 +123,45 @@ export function CommandPalette({ open, onClose }) {
       .slice(0, 40)
   }, [all, query])
 
-  useEffect(() => setIndex(0), [query])
-  useEffect(() => {
-    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [index, shown])
+  const groups = [...new Set(shown.map((i) => i.group))]
 
-  const onKey = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setIndex((i) => Math.min(i + 1, shown.length - 1))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setIndex((i) => Math.max(i - 1, 0))
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      shown[index]?.run()
-    }
-  }
-
-  let lastGroup = null
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(e) => !e.open && onClose()}
-      placement="top"
-      lazyMount
-      unmountOnExit
+    <BoardPalette
+      isOpen={open}
+      onOpenChange={(next) => !next && onClose()}
+      shortcut={false}
+      aria-label="Search"
+      placeholder="Search alerts, pages and actions"
+      inputValue={query}
+      onInputChange={setQuery}
+      filter={null}
+      onAction={(key) => shown.find((i) => i.id === key)?.run()}
+      emptyState={`Nothing matches “${query}”.`}
     >
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content maxW="xl">
-            <Dialog.Header>
-              <Dialog.Title>Search</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <Stack gap="3">
-                <InputGroup startElement={<Search size={16} />}>
-                  <Input
-                    autoFocus
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={onKey}
-                    placeholder="Search alerts, pages and actions"
-                    aria-label="Search"
-                  />
-                </InputGroup>
-                <Box ref={listRef} maxH="80" overflowY="auto" role="listbox">
-                  {shown.length === 0 && (
-                    <Text py="6" textAlign="center" color="fg.muted">
-                      Nothing matches “{query}”.
-                    </Text>
-                  )}
-                  {shown.map((item, i) => {
-                    const header = item.group !== lastGroup
-                    lastGroup = item.group
-                    const on = i === index
-                    return (
-                      <Box key={item.id}>
-                        {header && (
-                          <Text
-                            px="2"
-                            pt="3"
-                            pb="1"
-                            fontSize="xs"
-                            fontWeight="semibold"
-                            color="fg.muted"
-                            textTransform="uppercase"
-                          >
-                            {item.group}
-                          </Text>
-                        )}
-                        <Flex
-                          as="button"
-                          role="option"
-                          aria-selected={on}
-                          data-active={on}
-                          onMouseMove={() => setIndex(i)}
-                          onClick={item.run}
-                          w="full"
-                          align="center"
-                          gap="3"
-                          px="2"
-                          py="2"
-                          rounded="md"
-                          textAlign="left"
-                          bg={on ? 'bg.muted' : 'transparent'}
-                        >
-                          <Box w="5" display="flex" justifyContent="center" color="fg.muted">
-                            {item.severity ? (
-                              <Badge colorPalette={SEV[item.severity].palette} size="xs">
-                                {SEV[item.severity].label[0]}
-                              </Badge>
-                            ) : item.Icon ? (
-                              <item.Icon size={16} />
-                            ) : null}
-                          </Box>
-                          <Box flex="1" minW="0">
-                            <Text truncate>{item.label}</Text>
-                            {item.sub && (
-                              <Text fontSize="xs" color="fg.muted" truncate>
-                                {item.sub}
-                              </Text>
-                            )}
-                          </Box>
-                          {item.hint && (
-                            <Text fontSize="xs" color="fg.muted">
-                              {item.hint}
-                            </Text>
-                          )}
-                        </Flex>
-                      </Box>
-                    )
-                  })}
-                </Box>
-              </Stack>
-            </Dialog.Body>
-            <Dialog.Footer justifyContent="flex-start" color="fg.muted" fontSize="sm">
-              <HStack gap="1">
-                <Kbd>↑</Kbd>
-                <Kbd>↓</Kbd> move
-              </HStack>
-              <HStack gap="1">
-                <Kbd>↵</Kbd> open
-              </HStack>
-              <HStack gap="1">
-                <Kbd>Esc</Kbd> close
-              </HStack>
-            </Dialog.Footer>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton size="sm" />
-            </Dialog.CloseTrigger>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
+      {groups.map((group) => (
+        <CommandPaletteSection key={group} title={group}>
+          {shown
+            .filter((i) => i.group === group)
+            .map((item) => (
+              <CommandPaletteItem
+                key={item.id}
+                id={item.id}
+                textValue={item.label}
+                description={item.hint}
+              >
+                <span className="palette-icon">
+                  {item.severity ? (
+                    <Badge tone={item.severity}>{SEV[item.severity].label[0]}</Badge>
+                  ) : item.Icon ? (
+                    <item.Icon size={16} />
+                  ) : null}
+                </span>
+                <span className="truncate">{item.label}</span>
+                {item.sub && <span className="tiny muted truncate">{item.sub}</span>}
+              </CommandPaletteItem>
+            ))}
+        </CommandPaletteSection>
+      ))}
+    </BoardPalette>
   )
 }

@@ -1,0 +1,4 @@
+# Which dependencies may run their install scripts.
+# electron-winstaller only serves Squirrel installers, which this app does not build.
+allowBuilds:
+  electron-winstaller: false

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Card, EmptyState, Stack, Text, VStack } from '@chakra-ui/react'
 import { Minimize2, MousePointerClick } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { Timeline } from '../charts/Timeline.jsx'
 import { PageHeader } from '../components/common.jsx'
+import { Button, Card } from '../components/ui.jsx'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
 import { fmtNum, fmtRange } from '../lib/format.js'
@@ -37,59 +37,46 @@ export default function TimelinePage() {
   const visible = data.buckets.reduce((n, b) => n + b.n, 0)
 
   return (
-    <Stack gap="6" p="6">
+    <div className="page">
       <PageHeader
         title="Timeline"
         description={`${fmtRange(data.from, data.to)} UTC · ${fmtNum(visible)} events · ${data.alerts.length} alerts`}
       >
         {range && (
-          <Button variant="outline" size="sm" onClick={() => setRange(null)}>
+          <Button onClick={() => setRange(null)}>
             <Minimize2 size={14} />
             Show whole file
           </Button>
         )}
       </PageHeader>
 
-      <Card.Root>
-        <Card.Header>
-          <Card.Title>{range ? 'Zoomed in' : 'The whole file'}</Card.Title>
-          <Card.Description>
-            {range
-              ? 'Double-click the chart to reset. Dashed boxes are incidents.'
-              : 'Drag across the chart to zoom. Dashed boxes are incidents: alerts that share evidence or the same subject.'}
-          </Card.Description>
-        </Card.Header>
-        <Card.Body>
-          <Timeline
-            data={data}
-            variant="full"
-            selectedId={selected}
-            onSelect={setSelected}
-            zoomed={!!range}
-            onZoom={(a, b) => setRange(a == null ? null : { from: a, to: b })}
-          />
-        </Card.Body>
-      </Card.Root>
+      <Card
+        title={range ? 'Zoomed in' : 'The whole file'}
+        description={
+          range
+            ? 'Double-click the chart to reset. Dashed boxes are incidents.'
+            : 'Drag across the chart to zoom. Dashed boxes are incidents: alerts that share evidence or the same subject.'
+        }
+      >
+        <Timeline
+          data={data}
+          variant="full"
+          selectedId={selected}
+          onSelect={setSelected}
+          zoomed={!!range}
+          onZoom={(a, b) => setRange(a == null ? null : { from: a, to: b })}
+        />
+      </Card>
 
       {selected ? (
-        <Card.Root>
-          <AlertDetail alertId={selected} />
-        </Card.Root>
+        <AlertDetail alertId={selected} />
       ) : (
-        <EmptyState.Root size="sm">
-          <EmptyState.Content>
-            <EmptyState.Indicator>
-              <MousePointerClick />
-            </EmptyState.Indicator>
-            <VStack textAlign="center">
-              <EmptyState.Title>Select a mark to read the alert</EmptyState.Title>
-              <EmptyState.Description>
-                <Text>Click any bar in the rule lanes above to see its details here.</Text>
-              </EmptyState.Description>
-            </VStack>
-          </EmptyState.Content>
-        </EmptyState.Root>
+        <div className="empty">
+          <MousePointerClick />
+          <p className="strong">Select a mark to read the alert</p>
+          <p className="small">Click any bar in the rule lanes above to see its details here.</p>
+        </div>
       )}
-    </Stack>
+    </div>
   )
 }
