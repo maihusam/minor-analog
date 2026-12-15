@@ -127,11 +127,7 @@ export async function runShots(win, db) {
       `(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
     )
     await sleep(500)
-    await shot(`${theme}-6-cases`, '#/', 600, `document.querySelector('.case-card')?.click()`)
-    await run(
-      `(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`
-    )
-    await sleep(400)
+    await shot(`${theme}-6-cases`, '#/cases')
     await shot(
       `${theme}-7-import-done`,
       '#/import',

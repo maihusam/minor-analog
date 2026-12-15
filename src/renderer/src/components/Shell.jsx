@@ -6,7 +6,6 @@ import LineSidebar from '../reactbits/LineSidebar/LineSidebar.jsx'
 import { Button, Toggle } from './ui.jsx'
 import logo from '../assets/logo.svg'
 import { exportReport } from '../lib/actions.js'
-import { CaseSwitcher } from './CaseSwitcher.jsx'
 import { AiStatus } from './AiStatus.jsx'
 import { NAV } from '../lib/nav.js'
 import { useApp } from '../state/AppState.jsx'
@@ -28,8 +27,6 @@ export function Sidebar() {
         <img src={logo} width={28} height={28} alt="" />
         Analog
       </div>
-
-      <CaseSwitcher />
 
       <LineSidebar
         items={NAV.map((n) => ({

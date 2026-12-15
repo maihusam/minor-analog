@@ -233,11 +233,19 @@ export function openDb(path) {
     },
 
     listImports() {
+      const alerts = (where) =>
+        `(SELECT COUNT(*) FROM alerts a WHERE a.import_id = i.id AND ${where})`
       return plainAll(
         q(
           `SELECT i.id, i.filename, i.imported_at, i.row_count, i.rejected_count,
-                  (SELECT COUNT(*) FROM alerts a WHERE a.import_id = i.id) AS alert_count,
-                  (SELECT COUNT(*) FROM alerts a WHERE a.import_id = i.id AND a.severity = 'critical') AS critical_count
+                  ${alerts('1')} AS alert_count,
+                  ${alerts("a.severity = 'critical'")} AS critical,
+                  ${alerts("a.severity = 'high'")} AS high,
+                  ${alerts("a.severity = 'medium'")} AS medium,
+                  ${alerts("a.severity = 'low'")} AS low,
+                  ${alerts("a.status = 'resolved'")} AS resolved,
+                  (SELECT MIN(t) FROM events e WHERE e.import_id = i.id) AS first_t,
+                  (SELECT MAX(t) FROM events e WHERE e.import_id = i.id) AS last_t
            FROM imports i ORDER BY i.id DESC`
         ).all()
       ).map((r) => ({
@@ -247,7 +255,11 @@ export function openDb(path) {
         rowCount: r.row_count,
         rejectedCount: r.rejected_count,
         alertCount: r.alert_count,
-        criticalCount: r.critical_count
+        criticalCount: r.critical,
+        bySeverity: { critical: r.critical, high: r.high, medium: r.medium, low: r.low },
+        resolvedCount: r.resolved,
+        firstT: r.first_t,
+        lastT: r.last_t
       }))
     },
 

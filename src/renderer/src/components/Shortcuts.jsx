@@ -24,7 +24,7 @@ const GROUPS = [
     rows: [
       { Icon: Search, what: 'Search for anything', keys: [MOD, 'K'] },
       { Icon: FileUp, what: 'Import a log file', keys: [MOD, 'O'] },
-      { Icon: LayoutGrid, what: 'Overview, Timeline, Alerts, Import', keys: [MOD, '1 to 4'] },
+      { Icon: LayoutGrid, what: 'Jump to a page, top to bottom', keys: [MOD, '1 to 5'] },
       { Icon: Keyboard, what: 'Show this help', keys: ['?'] }
     ]
   },

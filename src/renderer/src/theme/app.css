@@ -845,85 +845,81 @@ code {
   background: var(--muted);
 }
 
-/* case switcher, under the logo */
-.case {
-  padding: 12px 12px 0;
+/* cases page */
+.case-search {
+  width: 280px;
 }
-.case-card,
-.case-row {
+.case-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.case-tile {
   display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  cursor: pointer;
-}
-.case-card {
-  padding: 10px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--panel);
   transition: border-color 0.2s;
 }
-.case-card:hover {
+.case-tile:hover,
+.case-tile[data-open] {
   border-color: var(--accent);
 }
-.case-icon {
-  display: grid;
-  place-items: center;
+.case-tile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.case-tile-head > svg {
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  margin-top: 2px;
   color: var(--accent);
 }
-.case-label,
-.case-name,
-.case-meta {
-  display: block;
-}
-.case-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
-}
-.case-name {
+.case-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
   font-weight: 600;
 }
-.case-meta {
-  font-size: 11.5px;
+.case-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+.case-facts dt {
   color: var(--fg-muted);
 }
-.pop.pop--cases {
-  width: 260px;
-  padding: 8px;
+.case-facts dd {
+  margin: 0;
 }
-.case-heading {
-  padding: 4px 8px 6px;
+.mix {
+  display: flex;
+  gap: 2px;
+  height: 8px;
 }
-.case-list {
-  max-height: 320px;
-  overflow-y: auto;
+.mix span {
+  border-radius: 4px;
+  background: var(--tone);
 }
-.case-row {
-  padding: 8px;
-  border-radius: 9px;
+.mix-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.case-row:hover {
-  background: var(--muted);
+.case-tile-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
 }
-.case-tick {
-  color: var(--accent);
-}
-.case-new {
-  margin-top: 4px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 9px 9px;
-  color: var(--accent);
-  font-weight: 600;
+.case-tile-foot > span:first-child {
+  flex: 1;
 }
 
 /* keyboard shortcuts */

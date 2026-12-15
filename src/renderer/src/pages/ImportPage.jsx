@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, FileUp, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, FileUp, Sparkles, TriangleAlert } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { PageHeader } from '../components/common.jsx'
-import { Badge, Button, Card, DataTable, Dialog, Hint, Notice } from '../components/ui.jsx'
+import { Badge, Button, Card, DataTable, Dialog, Notice } from '../components/ui.jsx'
 import CountUp from '../reactbits/CountUp/CountUp.jsx'
 import DotGrid from '../reactbits/DotGrid/DotGrid.jsx'
-import HoldButton from '../reactbits/HoldButton/HoldButton.jsx'
 import StatusMark from '../reactbits/StatusMark/StatusMark.jsx'
 import { useColors } from '../theme/useColors.js'
-import { fmtImported, fmtNum, fmtSpan, plural } from '../lib/format.js'
+import { fmtNum, fmtSpan } from '../lib/format.js'
 
 const STAGES = [
   { key: 'reading', label: 'Reading the file' },
@@ -197,101 +196,6 @@ function Result() {
   )
 }
 
-function History() {
-  const { imports, activeId, setActive, removeImport } = useApp()
-  const nav = useNavigate()
-  const [target, setTarget] = useState(null) // the import awaiting delete confirmation
-  const cancel = useCallback(() => setTarget(null), [])
-  if (!imports?.length) return null
-  return (
-    <>
-      <Card
-        title="Earlier cases"
-        description={`${plural(imports.length, 'case')} stored on this computer`}
-      >
-        <DataTable
-          label="Earlier cases"
-          columns={[
-            { id: 'file', label: 'File' },
-            { id: 'imported', label: 'Imported (UTC)' },
-            { id: 'rows', label: 'Rows', right: true },
-            { id: 'alerts', label: 'Alerts', right: true },
-            { id: 'actions', label: <span className="sr-only">Actions</span>, right: true }
-          ]}
-          rows={imports.map((i) => ({
-            id: i.id,
-            cells: [
-              <span key="f" className="row row--tight">
-                {i.filename}
-                {i.id === activeId && <Badge tone="blue">Open</Badge>}
-              </span>,
-              <span key="d" className="muted">
-                {fmtImported(i.importedAt)}
-              </span>,
-              fmtNum(i.rowCount),
-              <Badge key="a" tone={i.criticalCount ? 'red' : 'gray'}>
-                {i.alertCount}
-              </Badge>,
-              <div key="x" className="row row--tight" style={{ justifyContent: 'flex-end' }}>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setActive(i.id)
-                    nav('/')
-                  }}
-                >
-                  Open
-                </Button>
-                <Hint text="Delete this case">
-                  <Button
-                    size="sm"
-                    iconOnly
-                    leadingIcon={Trash2}
-                    className="text-red-500"
-                    aria-label={`Delete ${i.filename}`}
-                    onClick={() => setTarget(i)}
-                  />
-                </Hint>
-              </div>
-            ]
-          }))}
-        />
-      </Card>
-
-      <Dialog
-        size="sm"
-        open={!!target}
-        onClose={cancel}
-        title="Delete this case?"
-        footer={
-          <>
-            <Button onClick={cancel}>Cancel</Button>
-            <HoldButton
-              size="sm"
-              holdTime={1200}
-              backgroundColor="var(--muted)"
-              textColor="var(--fg)"
-              fillColor="#dc2626"
-              fillTextColor="#ffffff"
-              onHold={() => {
-                removeImport(target.id)
-                setTarget(null)
-              }}
-            >
-              Hold to delete
-            </HoldButton>
-          </>
-        }
-      >
-        <p>
-          {target?.filename} and its alerts, notes and explanations will be removed from this
-          computer. This cannot be undone.
-        </p>
-      </Dialog>
-    </>
-  )
-}
-
 function FileFormat() {
   const [open, setOpen] = useState(false)
   return (
@@ -404,8 +308,6 @@ export default function ImportPage() {
           </Button>
         </div>
       )}
-
-      <History />
 
       {waiting && <FileFormat />}
     </div>

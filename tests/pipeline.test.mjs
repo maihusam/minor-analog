@@ -313,3 +313,16 @@ test('overview figures add up to the file', async () => {
     assert.equal(db.listAlerts({ importId, entity: top.value }).rows.length >= top.alerts, true)
   }
 })
+
+test('each case in the list carries its own breakdown', async () => {
+  const db = openDb(':memory:')
+  const { importId } = await importInto(db)
+  const summary = db.getSummary(importId)
+  const [item] = db.listImports()
+  const sum = Object.values(item.bySeverity).reduce((a, b) => a + b, 0)
+  assert.equal(sum, summary.totalAlerts)
+  assert.equal(item.resolvedCount, 0)
+  assert.deepEqual([item.firstT, item.lastT], [summary.firstT, summary.lastT])
+  db.updateAlert(db.listAlerts({ importId }).rows[0].id, { status: 'resolved' })
+  assert.equal(db.listImports()[0].resolvedCount, 1)
+})

@@ -15,6 +15,7 @@ import { Toaster } from './components/toaster.jsx'
 import Overview from './pages/Overview.jsx'
 import TimelinePage from './pages/TimelinePage.jsx'
 import Alerts from './pages/Alerts.jsx'
+import CasesPage from './pages/CasesPage.jsx'
 import ImportPage from './pages/ImportPage.jsx'
 
 export default function App() {
@@ -81,6 +82,7 @@ export default function App() {
                 <Route path="/" element={<Overview />} />
                 <Route path="/timeline" element={<TimelinePage />} />
                 <Route path="/alerts/:id?" element={<Alerts />} />
+                <Route path="/cases" element={<CasesPage />} />
                 <Route path="/import" element={<ImportPage />} />
                 <Route path="*" element={<Overview />} />
               </Routes>
