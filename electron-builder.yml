@@ -14,6 +14,15 @@ win:
   target:
     - target: portable
       arch: x64
+    - target: nsis
+      arch: x64
 portable:
   artifactName: ${productName}-${version}-portable.${ext}
+nsis:
+  # one file, no questions: installs for the current user (no admin rights) and opens the app
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  differentialPackage: false
+  artifactName: ${productName}-${version}-setup.${ext}
 npmRebuild: false
