@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { FileUp } from 'lucide-react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
+import { useColors } from '../theme/useColors.js'
 import ShinyText from '../reactbits/ShinyText/ShinyText.jsx'
 
 /** Full-window drop target: a CSV dropped anywhere starts an import. */
-export function DropOverlay({ onImported }) {
+export function DropOverlay() {
+  const { fg, accent } = useColors()
   const { startImport, toast, run } = useApp()
   const [over, setOver] = useState(false)
   const depth = useRef(0)
@@ -44,7 +46,6 @@ export function DropOverlay({ onImported }) {
         toast({ title: 'An import is already running', tone: 'info' })
         return
       }
-      onImported?.()
       startImport('path', path)
     }
     window.addEventListener('dragenter', enter)
@@ -57,7 +58,7 @@ export function DropOverlay({ onImported }) {
       window.removeEventListener('dragleave', leave)
       window.removeEventListener('drop', drop)
     }
-  }, [startImport, toast, onImported, run.phase])
+  }, [startImport, toast, run.phase])
 
   if (!over) return null
   return (
@@ -65,7 +66,7 @@ export function DropOverlay({ onImported }) {
       <div>
         <FileUp size={40} />
         <p className="hero-title">
-          <ShinyText text="Drop to analyse" color="var(--fg)" shineColor="var(--accent)" />
+          <ShinyText text="Drop to analyse" color={fg} shineColor={accent} />
         </p>
         <p className="muted">Everything is processed on this computer.</p>
       </div>

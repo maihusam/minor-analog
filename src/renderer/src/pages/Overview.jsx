@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, FileUp, Sparkles } from 'lucide-react'
+import { RiAlarmWarningLine, RiFileList3Line, RiFireLine, RiLinksLine } from '@remixicon/react'
+import { StatCards } from '@/components/application/dashboard/stat-cards'
+import { ProgressBar } from '@/components/base/progress/progress'
+import { Heatmap } from '../charts/Heatmap.jsx'
+import { RankBars } from '../charts/RankBars.jsx'
+import { SeverityDonut } from '../charts/SeverityDonut.jsx'
 import { RULE_META } from '@shared/ruleMeta.js'
 import logo from '../assets/logo.svg'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { Timeline } from '../charts/Timeline.jsx'
-import CountUp from '../reactbits/CountUp/CountUp.jsx'
+import { Rise, Skeleton } from '../components/motion.jsx'
 import DotGrid from '../reactbits/DotGrid/DotGrid.jsx'
 import ShinyText from '../reactbits/ShinyText/ShinyText.jsx'
-import { Badge, Button, Card, DataTable } from '../components/ui.jsx'
+import { Badge, Button, Card, DataTable, Segment } from '../components/ui.jsx'
 import { useColors } from '../theme/useColors.js'
 import { PageHeader, SeverityBadge, StatusBadge } from '../components/common.jsx'
-import { fmtRange, fmtStampShort, plural } from '../lib/format.js'
+import { fmtDay, fmtNum, fmtRange, fmtStampShort, plural } from '../lib/format.js'
 
 export function EmptyHome() {
-  const { startImport } = useApp()
-  const nav = useNavigate()
-  const { dot, accent } = useColors()
-  const go = (kind) => {
-    nav('/import')
-    startImport(kind)
-  }
+  const { startImport, canSample } = useApp()
+  const { dot, accent, fg } = useColors()
   return (
     <div className="hero hero--open">
       <div className="hero-bg">
@@ -29,7 +30,7 @@ export function EmptyHome() {
       </div>
       <img src={logo} width={72} height={72} alt="" />
       <p className="hero-title">
-        <ShinyText text="No log file imported yet" color="var(--fg)" shineColor="var(--accent)" />
+        <ShinyText text="No log file imported yet" color={fg} shineColor={accent} />
       </p>
       <p className="muted" style={{ maxWidth: 520 }}>
         Give Analog a CSV of security logs. It checks eight patterns of suspicious behaviour, groups
@@ -37,29 +38,24 @@ export function EmptyHome() {
         computer. You can also drop a file anywhere in this window.
       </p>
       <div className="row">
-        <Button variant="primary" onClick={() => go('dialog')}>
+        <Button variant="primary" onClick={() => startImport('dialog')}>
           <FileUp size={16} />
           Choose a CSV file
         </Button>
-        <Button onClick={() => go('sample')}>
-          <Sparkles size={16} />
-          Try the sample dataset
-        </Button>
+        {canSample && (
+          <Button onClick={() => startImport('sample')}>
+            <Sparkles size={16} />
+            Try the sample dataset
+          </Button>
+        )}
       </div>
     </div>
   )
 }
 
+/** A note for when the charts have nothing to say: no alerts, or none left open. */
 function Summary({ summary, alerts }) {
-  const nav = useNavigate()
-  const n = summary.totalAlerts
-  const urgent = alerts.filter(
-    (a) => a.status === 'new' && (a.severity === 'critical' || a.severity === 'high')
-  )
-  const open = alerts.filter((a) => a.status !== 'resolved').length
-  const top = urgent[0]
-
-  if (n === 0) {
+  if (summary.totalAlerts === 0) {
     const skipped = summary.skippedRules.length
     return (
       <p className="muted">
@@ -70,20 +66,9 @@ function Summary({ summary, alerts }) {
       </p>
     )
   }
-  if (open === 0) return <p className="muted">Every alert has been resolved.</p>
-  if (top) {
-    return (
-      <p className="muted">
-        {plural(urgent.length, 'critical or high alert')} {urgent.length === 1 ? 'is' : 'are'} still
-        new. Start with{' '}
-        <Button variant="link" onClick={() => nav(`/alerts/${top.id}`)}>
-          {top.title}
-        </Button>
-        .
-      </p>
-    )
-  }
-  return <p className="muted">{plural(open, 'alert')} still open, none of them critical or high.</p>
+  if (alerts.length && alerts.every((a) => a.status === 'resolved'))
+    return <p className="muted">Every alert has been resolved.</p>
+  return null
 }
 
 function RuleTable({ summary }) {
@@ -170,14 +155,84 @@ function Queue({ alerts }) {
   )
 }
 
+function Charts({ stats, summary }) {
+  const nav = useNavigate()
+  const [who, setWho] = useState('users')
+  const [measure, setMeasure] = useState('events')
+  const total = summary.totalAlerts
+  const resolved = summary.byStatus.resolved || 0
+
+  return (
+    <>
+      {total > 0 && (
+        <div className="cards grid--half">
+          <Rise order={1}>
+            <Card title="Severity" description="Press a level to see its alerts">
+              <SeverityDonut
+                counts={summary.bySeverity}
+                total={total}
+                onPick={(level) => nav(`/alerts?severity=${level}`)}
+              />
+              <ProgressBar
+                label="Triage"
+                value={resolved}
+                maxValue={total}
+                valueLabel={`${resolved} of ${total} resolved`}
+              />
+            </Card>
+          </Rise>
+          <Rise order={2}>
+            <Card title="Most involved" description="Who appears in the most alerts">
+              <Segment
+                label="Users or addresses"
+                items={[
+                  { value: 'users', label: 'Users' },
+                  { value: 'ips', label: 'IP addresses' }
+                ]}
+                value={who}
+                onChange={setWho}
+              />
+              <RankBars
+                key={who}
+                rows={stats[who]}
+                onPick={(value) => nav(`/alerts?entity=${encodeURIComponent(value)}`)}
+              />
+            </Card>
+          </Rise>
+        </div>
+      )}
+
+      <Rise order={3}>
+        <Card title="When it happens" description="By weekday and hour, in UTC">
+          <Segment
+            label="What to count"
+            items={[
+              { value: 'events', label: 'All events' },
+              { value: 'failed', label: 'Failed logins' }
+            ]}
+            value={measure}
+            onChange={setMeasure}
+          />
+          <Heatmap key={measure} cells={stats.heat} measure={measure} />
+        </Card>
+      </Rise>
+    </>
+  )
+}
+
 export default function Overview() {
   const { imports, activeId, active, summary, alerts } = useApp()
   const nav = useNavigate()
   const [tl, setTl] = useState(null)
+  const [charts, setCharts] = useState(null)
 
   useEffect(() => {
     if (!activeId) return
     let live = true
+    api
+      .getStats(activeId)
+      .then((d) => live && setCharts({ ...d, importId: activeId }))
+      .catch(() => {})
     api
       .getTimeline(activeId)
       .then((d) => live && setTl(d))
@@ -202,21 +257,48 @@ export default function Overview() {
 
   if (imports === null) return null
   if (!imports.length || !active) return <EmptyHome />
-  if (!summary || !stats) return null
+  if (!summary || !stats) return <Skeleton height={140} />
 
+  const days = charts?.importId === activeId ? charts.days : []
+  const trend = (key) => ({
+    series: days.map((d) => d[key]),
+    seriesLabels: days.map((d) => fmtDay(d.t))
+  })
+  const newUrgent = alerts.filter(
+    (a) => a.status === 'new' && (a.severity === 'critical' || a.severity === 'high')
+  ).length
   const figures = [
-    { label: 'Events read', values: [summary.totalEvents], help: 'rows in the file' },
-    { label: 'Alerts', values: [summary.totalAlerts], help: `${stats.open} still open` },
-    { label: 'Critical / high', values: [stats.crit, stats.high], help: 'highest severities' },
     {
-      label: 'Incidents',
-      values: [summary.incidents],
-      help: summary.incidents ? 'related alerts, grouped' : 'no related alerts'
+      label: 'Events read',
+      icon: RiFileList3Line,
+      value: fmtNum(summary.totalEvents),
+      delta: active.rejectedCount ? `${fmtNum(active.rejectedCount)} rejected` : 'none rejected',
+      deltaColor: active.rejectedCount ? 'rose' : 'neutral',
+      ...trend('events')
     },
     {
-      label: 'Rows rejected',
-      values: [active.rejectedCount],
-      help: active.rejectedCount ? 'malformed or invalid' : 'every row was usable'
+      label: 'Alerts',
+      icon: RiAlarmWarningLine,
+      value: fmtNum(summary.totalAlerts),
+      delta: `${stats.open} open`,
+      deltaColor: 'neutral',
+      ...trend('alerts')
+    },
+    {
+      label: 'Critical and high',
+      icon: RiFireLine,
+      value: fmtNum(stats.crit + stats.high),
+      delta: `${newUrgent} new`,
+      deltaColor: newUrgent ? 'rose' : 'lime',
+      ...trend('urgent')
+    },
+    {
+      label: 'Incidents',
+      icon: RiLinksLine,
+      value: fmtNum(summary.incidents),
+      delta: summary.incidents ? 'grouped' : 'none',
+      deltaColor: 'neutral',
+      ...trend('incidents')
     }
   ]
 
@@ -228,22 +310,11 @@ export default function Overview() {
       />
       <Summary summary={summary} alerts={alerts} />
 
-      <div className="cards grid--five">
-        {figures.map((f) => (
-          <Card key={f.label} small>
-            <p className="small muted">{f.label}</p>
-            <p className="stat-value">
-              {f.values.map((v, i) => (
-                <span key={i}>
-                  {i > 0 && ' / '}
-                  <CountUp to={v} separator="," duration={0.8} />
-                </span>
-              ))}
-            </p>
-            <p className="tiny muted">{f.help}</p>
-          </Card>
-        ))}
-      </div>
+      <Rise order={1}>
+        <StatCards variant="sparkline" stats={figures} />
+      </Rise>
+
+      {charts?.importId === activeId && <Charts stats={charts} summary={summary} />}
 
       <Card
         title="Activity"

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTheme } from 'next-themes'
-import { FileDown, FileUp, Moon, Sparkles } from 'lucide-react'
+import { FileDown, FileUp, Moon, RotateCw, Sparkles } from 'lucide-react'
 import {
   CommandPalette as BoardPalette,
   CommandPaletteItem,
@@ -9,12 +9,13 @@ import {
 } from '@/components/base/command-palette/command-palette'
 import { Badge } from './ui.jsx'
 import { useApp } from '../state/AppState.jsx'
+import { api } from '../lib/api.js'
 import { exportReport } from '../lib/actions.js'
 import { NAV } from '../lib/nav.js'
 import { fmtImported, fmtNum, SEV } from '../lib/format.js'
 
 export function CommandPalette({ open, onClose }) {
-  const { alerts, imports, activeId, setActive, startImport, toast } = useApp()
+  const { alerts, imports, activeId, setActive, startImport, toast, canSample } = useApp()
   const nav = useNavigate()
   const { resolvedTheme, setTheme } = useTheme()
   const [query, setQuery] = useState('')
@@ -44,22 +45,20 @@ export function CommandPalette({ open, onClose }) {
         label: 'Import a log file…',
         Icon: FileUp,
         hint: 'Ctrl O',
-        run: go(() => {
-          nav('/import')
-          startImport('dialog')
-        })
+        run: go(() => startImport('dialog'))
       },
-      {
-        group: 'Actions',
-        id: 'sample',
-        label: 'Analyse the sample dataset',
-        Icon: Sparkles,
-        keywords: 'demo example',
-        run: go(() => {
-          nav('/import')
-          startImport('sample')
-        })
-      },
+      ...(canSample
+        ? [
+            {
+              group: 'Actions',
+              id: 'sample',
+              label: 'Analyse the sample dataset',
+              Icon: Sparkles,
+              keywords: 'demo example',
+              run: go(() => startImport('sample'))
+            }
+          ]
+        : []),
       {
         group: 'Actions',
         id: 'report',
@@ -67,6 +66,25 @@ export function CommandPalette({ open, onClose }) {
         Icon: FileDown,
         keywords: 'save print',
         run: go(() => exportReport(activeId, toast))
+      },
+      {
+        group: 'Actions',
+        id: 'rewrite',
+        label: 'Rewrite all explanations',
+        Icon: RotateCw,
+        keywords: 'ai model ollama regenerate',
+        run: go(async () => {
+          try {
+            const res = await api.startExplain(activeId, true)
+            toast({
+              title: res.started ? 'Rewriting explanations' : 'Already running',
+              body: `${res.total} alerts`,
+              tone: 'info'
+            })
+          } catch (err) {
+            toast({ title: 'Could not start', body: err.message, tone: 'error' })
+          }
+        })
       },
       {
         group: 'Actions',
@@ -106,7 +124,8 @@ export function CommandPalette({ open, onClose }) {
     setActive,
     setTheme,
     startImport,
-    toast
+    toast,
+    canSample
   ])
 
   const shown = useMemo(() => {

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ShieldCheck, X } from 'lucide-react'
 import { RiSearchLine } from '@remixicon/react'
 import { RULE_META } from '@shared/ruleMeta.js'
+import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { SeverityBadge, StatusBadge } from '../components/common.jsx'
 import { Badge, Button, Pick, Segment } from '../components/ui.jsx'
@@ -12,24 +13,42 @@ import AnimatedList from '../reactbits/AnimatedList/AnimatedList.jsx'
 import { useColors } from '../theme/useColors.js'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
-import { fmtNum, fmtStampShort, SEV } from '../lib/format.js'
+import { fmtNum, fmtStampShort, SEV, STATUS_LABEL } from '../lib/format.js'
 
 const SEVS = ['critical', 'high', 'medium', 'low']
 
 export default function Alerts() {
-  const { imports, alerts, summary, updateAlert } = useApp()
+  const { imports, activeId, alerts, summary, updateAlert, toast } = useApp()
   const { id } = useParams()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
-  const [sev, setSev] = useState('')
+  const [sev, setSev] = useState(params.get('severity') || '')
   const [status, setStatus] = useState('open') // 'open' hides resolved
   const [sort, setSort] = useState('severity')
   const searchRef = useRef(null)
   const { theme, accent } = useColors()
   const rule = params.get('rule')
 
+  const entity = params.get('entity')
+  const [involved, setInvolved] = useState(null) // { entity, ids } for the entity filter
+
   const selectedId = id ? Number(id) : null
+
+  useEffect(() => {
+    if (!entity || !activeId) return
+    let live = true
+    setStatus('all')
+    setSev('')
+    setSearch('')
+    api
+      .listAlerts({ importId: activeId, entity })
+      .then((r) => live && setInvolved({ entity, ids: new Set(r.rows.map((a) => a.id)) }))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [entity, activeId])
 
   const counts = useMemo(() => {
     const c = { all: alerts.length }
@@ -43,6 +62,7 @@ export default function Alerts() {
     const q = search.trim().toLowerCase()
     const list = alerts.filter((a) => {
       if (rule && a.ruleId !== rule) return false
+      if (entity && !(involved?.entity === entity && involved.ids.has(a.id))) return false
       if (sev && a.severity !== sev) return false
       if (status === 'open' && a.status === 'resolved') return false
       if (status === 'resolved' && a.status !== 'resolved') return false
@@ -56,13 +76,40 @@ export default function Alerts() {
         : SEV[a.severity].rank - SEV[b.severity].rank || a.firstT - b.firstT
     )
     return list
-  }, [alerts, search, sev, status, sort, rule])
+  }, [alerts, search, sev, status, sort, rule, entity, involved])
 
   // open the first alert automatically, so the detail panel is never empty
   useEffect(() => {
     if (!selectedId && shown.length)
       nav(`/alerts/${shown[0].id}${params.toString() ? '?' + params : ''}`, { replace: true })
   }, [selectedId, shown, nav, params])
+
+  // resolving moves on to the next open alert, and can be taken back
+  const changeStatus = useCallback(
+    (alertId, next) => {
+      const alert = alerts.find((a) => a.id === alertId)
+      if (!alert || alert.status === next) return
+      const query = params.toString() ? '?' + params : ''
+      updateAlert(alertId, { status: next })
+      if (next !== 'resolved') return
+      const i = shown.findIndex((a) => a.id === alertId)
+      const following = status === 'open' ? shown[i + 1] || shown[i - 1] : null
+      if (following) nav(`/alerts/${following.id}${query}`)
+      toast({
+        title: `Marked ${STATUS_LABEL[next].toLowerCase()}`,
+        body: alert.title,
+        tone: 'ok',
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            updateAlert(alertId, { status: alert.status })
+            nav(`/alerts/${alertId}${query}`)
+          }
+        }
+      })
+    },
+    [alerts, shown, status, params, updateAlert, nav, toast]
+  )
 
   // J/K and arrows move, 1/2/3 set the status, / searches
   useEffect(() => {
@@ -87,18 +134,18 @@ export default function Alerts() {
         e.preventDefault()
         nav(`/alerts/${shown[i - 1].id}${params.toString() ? '?' + params : ''}`)
       } else if (['1', '2', '3'].includes(e.key) && selectedId) {
-        updateAlert(selectedId, { status: ['new', 'investigating', 'resolved'][Number(e.key) - 1] })
+        changeStatus(selectedId, ['new', 'investigating', 'resolved'][Number(e.key) - 1])
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [shown, selectedId, nav, params, updateAlert])
+  }, [shown, selectedId, nav, params, changeStatus])
 
   if (imports === null) return null
   if (!imports.length) return <EmptyHome />
 
-  const clearRule = () => {
-    params.delete('rule')
+  const clearFilter = (name) => {
+    params.delete(name)
     setParams(params, { replace: true })
   }
 
@@ -160,21 +207,24 @@ export default function Alerts() {
             />
           </div>
 
-          {rule && (
-            <div className="row row--tight">
-              <span className="small muted">Filtered by</span>
-              <Badge>
-                {rule} · {RULE_META.find((r) => r.id === rule)?.short}
-              </Badge>
-              <Button
-                size="sm"
-                iconOnly
-                leadingIcon={X}
-                aria-label="Clear rule filter"
-                onClick={clearRule}
-              />
-            </div>
-          )}
+          {[
+            rule && ['rule', `${rule} · ${RULE_META.find((r) => r.id === rule)?.short}`],
+            entity && ['entity', `Involving ${entity}`]
+          ]
+            .filter(Boolean)
+            .map(([name, label]) => (
+              <div key={name} className="row row--tight">
+                <span className="small muted">Filtered by</span>
+                <Badge tone="blue">{label}</Badge>
+                <Button
+                  size="sm"
+                  iconOnly
+                  leadingIcon={X}
+                  aria-label={`Clear ${name} filter`}
+                  onClick={() => clearFilter(name)}
+                />
+              </div>
+            ))}
         </div>
 
         <div className="alerts-list">
@@ -208,7 +258,10 @@ export default function Alerts() {
               selectedIndex={shown.findIndex((a) => a.id === selectedId)}
               onItemSelect={(a) => open(a.id)}
               renderItem={(a) => (
-                <div className={`grow alerts-item${a.status === 'resolved' ? ' resolved' : ''}`}>
+                <div
+                  className={`grow alerts-item tone-${a.severity}${a.status === 'resolved' ? ' resolved' : ''}`}
+                >
+                  <span className="sev-stripe" aria-hidden="true" />
                   <div className="row row--tight wrap">
                     <SeverityBadge severity={a.severity} />
                     <span className="tiny muted">
@@ -239,7 +292,11 @@ export default function Alerts() {
 
       <div className="alerts-detail">
         {selectedId ? (
-          <AlertDetail alertId={selectedId} />
+          <AlertDetail
+            key={selectedId}
+            alertId={selectedId}
+            onStatus={(next) => changeStatus(selectedId, next)}
+          />
         ) : (
           <div className="empty">
             <p className="strong">No alert selected</p>

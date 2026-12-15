@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Route, Routes, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from 'next-themes'
+import { MotionConfig, motion } from 'motion/react'
+import { EASE } from './lib/ease.js'
+import { ImportError } from './components/ImportError.jsx'
+import { Shortcuts } from './components/Shortcuts.jsx'
 import { api } from './lib/api.js'
 import { useApp } from './state/AppState.jsx'
 import { Sidebar, TopBar } from './components/Shell.jsx'
@@ -15,9 +19,12 @@ import ImportPage from './pages/ImportPage.jsx'
 
 export default function App() {
   const nav = useNavigate()
-  const { startImport } = useApp()
+  const { startImport, run } = useApp()
   const { resolvedTheme } = useTheme()
   const [palette, setPalette] = useState(false)
+  const [help, setHelp] = useState(false)
+  const closeHelp = useCallback(() => setHelp(false), [])
+  const screen = useLocation().pathname.split('/')[1]
 
   // keep the native window frame in step with the chosen theme
   useEffect(() => {
@@ -27,6 +34,11 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       const mod = e.ctrlKey || e.metaKey
+      if (e.key === '?' && !mod && !e.target.closest?.('input, textarea, [role="dialog"]')) {
+        e.preventDefault()
+        setHelp(true)
+        return
+      }
       if (!mod) return
       const k = e.key.toLowerCase()
       if (k === 'k') {
@@ -34,7 +46,6 @@ export default function App() {
         setPalette((p) => !p)
       } else if (k === 'o') {
         e.preventDefault()
-        nav('/import')
         startImport('dialog')
       } else if (NAV.some((n) => n.keys === e.key)) {
         e.preventDefault()
@@ -45,28 +56,43 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [nav, startImport])
 
-  const goImport = useCallback(() => nav('/import'), [nav])
+  // show progress once an import is under way, not while the file is being picked
+  useEffect(() => {
+    if (run.phase === 'running') nav('/import')
+  }, [run.phase, nav])
 
   const closePalette = useCallback(() => setPalette(false), [])
 
   return (
-    <div className="app">
-      <Sidebar />
-      <div className="main-col">
-        <TopBar onPalette={() => setPalette(true)} />
-        <main className="main" id="main">
-          <Routes>
-            <Route path="/" element={<Overview />} />
-            <Route path="/timeline" element={<TimelinePage />} />
-            <Route path="/alerts/:id?" element={<Alerts />} />
-            <Route path="/import" element={<ImportPage />} />
-            <Route path="*" element={<Overview />} />
-          </Routes>
-        </main>
+    <MotionConfig reducedMotion="user">
+      <div className="app">
+        <Sidebar />
+        <div className="main-col">
+          <TopBar onPalette={() => setPalette(true)} onHelp={() => setHelp(true)} />
+          <main className="main" id="main">
+            <motion.div
+              key={screen}
+              className="route"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: EASE }}
+            >
+              <Routes>
+                <Route path="/" element={<Overview />} />
+                <Route path="/timeline" element={<TimelinePage />} />
+                <Route path="/alerts/:id?" element={<Alerts />} />
+                <Route path="/import" element={<ImportPage />} />
+                <Route path="*" element={<Overview />} />
+              </Routes>
+            </motion.div>
+          </main>
+        </div>
+        <CommandPalette open={palette} onClose={closePalette} />
+        <DropOverlay />
+        <ImportError />
+        <Shortcuts open={help} onClose={closeHelp} />
+        <Toaster />
       </div>
-      <CommandPalette open={palette} onClose={closePalette} />
-      <DropOverlay onImported={goImport} />
-      <Toaster />
-    </div>
+    </MotionConfig>
   )
 }

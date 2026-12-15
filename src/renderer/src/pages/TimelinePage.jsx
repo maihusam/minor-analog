@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Minimize2, MousePointerClick } from 'lucide-react'
+import { Minimize2, MousePointerClick, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { Timeline } from '../charts/Timeline.jsx'
 import { PageHeader } from '../components/common.jsx'
 import { Button, Card } from '../components/ui.jsx'
+import { Rise, Skeleton } from '../components/motion.jsx'
+import { EASE } from '../lib/ease.js'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
 import { fmtNum, fmtRange } from '../lib/format.js'
@@ -30,9 +33,16 @@ export default function TimelinePage() {
     load()
   }, [load, summary?.byStatus?.resolved, summary?.byStatus?.investigating])
 
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e) => e.key === 'Escape' && !e.defaultPrevented && setSelected(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected])
+
   if (imports === null) return null
   if (!imports.length) return <EmptyHome />
-  if (!data) return null
+  if (!data) return <Skeleton rows={2} height={240} />
 
   const visible = data.buckets.reduce((n, b) => n + b.n, 0)
 
@@ -68,15 +78,45 @@ export default function TimelinePage() {
         />
       </Card>
 
-      {selected ? (
-        <AlertDetail alertId={selected} />
-      ) : (
-        <div className="empty">
-          <MousePointerClick />
-          <p className="strong">Select a mark to read the alert</p>
-          <p className="small">Click any bar in the rule lanes above to see its details here.</p>
-        </div>
-      )}
+      <Rise className="empty">
+        <MousePointerClick />
+        <p className="strong">Select a mark to read the alert</p>
+        <p className="small">Its details open beside the chart. Press Esc to close them.</p>
+      </Rise>
+
+      <AnimatePresence>
+        {selected && (
+          <>
+            <motion.div
+              key="scrim"
+              className="drawer-scrim"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelected(null)}
+            />
+            <motion.aside
+              key="drawer"
+              className="drawer"
+              aria-label="Alert details"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.38, ease: EASE }}
+            >
+              <Button
+                size="sm"
+                iconOnly
+                leadingIcon={X}
+                className="drawer-close"
+                aria-label="Close details"
+                onClick={() => setSelected(null)}
+              />
+              <AlertDetail key={selected} alertId={selected} />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

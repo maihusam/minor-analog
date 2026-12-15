@@ -6,14 +6,14 @@ Offline, AI-assisted security log analysis for isolated networks. Import a CSV o
 
 ## What it does
 
-1. **Imports** a CSV log file (file picker, drag and drop, or the bundled sample) and rejects bad rows with a reason instead of failing.
+1. **Imports** a CSV log file (file picker or drag and drop) and rejects bad rows with a reason instead of failing.
 2. **Detects** eight patterns with deterministic, auditable rules and links every alert to the exact events behind it.
 3. **Explains** each alert in two or three sentences using a local model. The model never decides what is an alert; its text is labelled advisory, and a standard description is shown if the model is unavailable.
 4. **Helps you work the case**: timeline with one lane per rule, incidents (related alerts grouped), status and notes per alert, and a PDF or HTML report.
 
 ## Run it
 
-**The portable app (Windows 10/11):** run `Analog-1.0.0-portable.exe`. Nothing to install. On the first screen choose **Try the sample dataset**, or drop your own CSV on the window.
+**The portable app (Windows 10/11):** run `Analog-1.0.0-portable.exe`. Nothing to install. On the first screen choose a CSV file, or drop one on the window.
 
 **From source** (Node.js 22 or newer, and [pnpm](https://pnpm.io)):
 
@@ -24,7 +24,7 @@ pnpm test             # 40 automated tests
 pnpm build:win       # builds dist/Analog-1.0.0-portable.exe
 ```
 
-**For explanations**, install [Ollama](https://ollama.com) and pull a model, for example `ollama pull qwen2.5:0.5b`. Without Ollama everything else works and alerts show a standard description. Pick the model from the Ollama pill in the top bar, and use *Rewrite all explanations* to compare models.
+**For explanations**, install [Ollama](https://ollama.com) and run `ollama pull qwen2.5:0.5b`. Without Ollama everything else works and alerts show a standard description.
 
 ## The CSV
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CircleAlert, FileUp, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronDown, FileUp, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { PageHeader } from '../components/common.jsx'
@@ -291,53 +292,27 @@ function History() {
   )
 }
 
-export default function ImportPage() {
-  const { run, startImport, resetRun } = useApp()
-  const busy = run.phase === 'running'
-  const { dot, accent } = useColors()
-
-  const title =
-    run.phase === 'done' ? 'Analysis complete' : busy ? 'Reading your logs…' : 'Import logs'
-
+function FileFormat() {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="page page--narrow">
-      <PageHeader
-        title={title}
-        description={
-          run.phase === 'idle'
-            ? 'Bring in a CSV of security logs. It is read and analysed on this computer.'
-            : undefined
-        }
-      />
-
-      {run.phase === 'idle' && (
-        <>
-          <div className="hero">
-            <div className="hero-bg">
-              <DotGrid
-                dotSize={4}
-                gap={22}
-                baseColor={dot}
-                activeColor={accent}
-                shockStrength={3}
-              />
-            </div>
-            <FileUp size={32} />
-            <p className="hero-title">Drop a CSV file anywhere in this window</p>
-            <p className="muted">Nothing is uploaded.</p>
-            <div className="row">
-              <Button variant="primary" onClick={() => startImport('dialog')}>
-                <FileUp size={16} />
-                Choose a file
-              </Button>
-              <Button onClick={() => startImport('sample')}>
-                <Sparkles size={16} />
-                Use the sample dataset
-              </Button>
-            </div>
-          </div>
-
-          <Card title="What the file needs" description="Header names are matched loosely">
+    <Card>
+      <button type="button" className="fold" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>
+          <span className="card-title block">What the file needs</span>
+          <span className="small muted">Four required columns, header names matched loosely</span>
+        </span>
+        <motion.span animate={{ rotate: open ? 180 : 0 }}>
+          <ChevronDown size={18} />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            className="fold-body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+          >
             <DataTable
               headless
               label="Columns"
@@ -361,27 +336,66 @@ export default function ImportPage() {
                 ]
               }))}
             />
-          </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Card>
+  )
+}
+
+export default function ImportPage() {
+  const { run, startImport, resetRun, canSample } = useApp()
+  const busy = run.phase === 'running'
+  const waiting = run.phase === 'idle' || run.phase === 'error'
+  const { dot, accent } = useColors()
+
+  const title =
+    run.phase === 'done' ? 'Analysis complete' : busy ? 'Reading your logs…' : 'Import logs'
+
+  return (
+    <div className="page page--narrow">
+      <PageHeader
+        title={title}
+        description={
+          waiting
+            ? 'Bring in a CSV of security logs. It is read and analysed on this computer.'
+            : undefined
+        }
+      />
+
+      {waiting && (
+        <>
+          <div className="hero">
+            <div className="hero-bg">
+              <DotGrid
+                dotSize={4}
+                gap={22}
+                baseColor={dot}
+                activeColor={accent}
+                shockStrength={3}
+              />
+            </div>
+            <FileUp size={32} />
+            <p className="hero-title">Drop a CSV file anywhere in this window</p>
+            <p className="muted">Nothing is uploaded.</p>
+            <div className="row">
+              <Button variant="primary" onClick={() => startImport('dialog')}>
+                <FileUp size={16} />
+                Choose a file
+              </Button>
+              {canSample && (
+                <Button onClick={() => startImport('sample')}>
+                  <Sparkles size={16} />
+                  Use the sample dataset
+                </Button>
+              )}
+            </div>
+          </div>
         </>
       )}
 
       {(busy || run.phase === 'done') && <Tracker />}
       {run.phase === 'done' && <Result />}
-
-      {run.phase === 'error' && (
-        <Notice
-          tone="red"
-          icon={CircleAlert}
-          title="That file could not be imported"
-          action={
-            <Button size="sm" onClick={resetRun}>
-              Try another file
-            </Button>
-          }
-        >
-          {run.error} Nothing was saved. Fix the file and try again.
-        </Notice>
-      )}
 
       {run.phase === 'done' && (
         <div>
@@ -392,6 +406,8 @@ export default function ImportPage() {
       )}
 
       <History />
+
+      {waiting && <FileFormat />}
     </div>
   )
 }

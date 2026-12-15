@@ -334,7 +334,7 @@ export function openDb(path) {
       return { from: lo, to: hi, fullFrom: range.a, fullTo: range.b, bucketMs, buckets, alerts }
     },
 
-    listAlerts({ importId, severity, ruleId, status, search, sort = 'severity' }) {
+    listAlerts({ importId, severity, ruleId, status, search, entity, sort = 'severity' }) {
       const where = ['a.import_id = ?']
       const args = [importId]
       for (const [col, val] of [
@@ -354,6 +354,12 @@ export function openDb(path) {
         const like = `%${String(search).replace(/[%_]/g, (c) => `\\${c}`)}%`
         args.push(like, like, like)
       }
+      if (entity) {
+        // the subject itself, or any event of the evidence that names it
+        where.push(`(a.subject = ? OR EXISTS (SELECT 1 FROM alert_events ae JOIN events ev ON ev.id = ae.event_id
+          WHERE ae.alert_id = a.id AND (ev.user = ? OR ev.ip = ?)))`)
+        args.push(entity, entity, entity)
+      }
       const order = sort === 'time' ? 'a.first_t ASC' : `${SEV_RANK}, a.first_t ASC`
       const rows = plainAll(
         q(
@@ -363,6 +369,64 @@ export function openDb(path) {
         ).all(...args)
       ).map((r) => ({ ...alertRow(r), explanationSource: r.explanation_source }))
       return { rows, total: rows.length }
+    },
+
+    /** Figures for the overview charts. */
+    getStats(importId) {
+      const DAY = 86400000
+      const days = new Map()
+      const slot = (day) => {
+        if (!days.has(day)) days.set(day, { day, events: 0, alerts: 0, urgent: 0, incidents: 0 })
+        return days.get(day)
+      }
+      for (const r of q(
+        `SELECT CAST(t / ${DAY} AS INTEGER) AS day, COUNT(*) AS n FROM events
+         WHERE import_id = ? GROUP BY day`
+      ).all(importId))
+        slot(r.day).events = r.n
+      for (const r of q(
+        `SELECT CAST(first_t / ${DAY} AS INTEGER) AS day, COUNT(*) AS n,
+                SUM(severity IN ('critical','high')) AS urgent,
+                COUNT(DISTINCT incident) AS incidents
+         FROM alerts WHERE import_id = ? GROUP BY day`
+      ).all(importId))
+        Object.assign(slot(r.day), { alerts: r.n, urgent: r.urgent, incidents: r.incidents })
+
+      // quiet days count too, so a trend line has no gaps
+      const known = [...days.keys()].sort((a, b) => a - b)
+      for (let d = known[0]; d < known[known.length - 1]; d++) slot(d)
+
+      // weekday 0 is Sunday; day 0 of the epoch was a Thursday
+      const heat = plainAll(
+        q(
+          `SELECT (CAST(t / ${DAY} AS INTEGER) + 4) % 7 AS weekday,
+                  CAST(t / 3600000 AS INTEGER) % 24 AS hour,
+                  COUNT(*) AS events,
+                  SUM(event_type = 'LOGIN_FAILED') AS failed
+           FROM events WHERE import_id = ? GROUP BY weekday, hour`
+        ).all(importId)
+      )
+
+      const top = (column) =>
+        plainAll(
+          q(
+            `SELECT e.${column} AS value, COUNT(DISTINCT a.id) AS alerts
+             FROM alerts a
+             JOIN alert_events ae ON ae.alert_id = a.id
+             JOIN events e ON e.id = ae.event_id
+             WHERE a.import_id = ? AND e.${column} IS NOT NULL AND e.${column} != ''
+             GROUP BY e.${column} ORDER BY alerts DESC, value LIMIT 5`
+          ).all(importId)
+        )
+
+      return {
+        days: [...days.values()]
+          .sort((a, b) => a.day - b.day)
+          .map(({ day, ...rest }) => ({ t: day * DAY, ...rest })),
+        heat,
+        users: top('user'),
+        ips: top('ip')
+      }
     },
 
     getAlert(id) {
@@ -444,23 +508,7 @@ export function openDb(path) {
     },
 
     getSettings() {
-      const out = { ...DEFAULT_SETTINGS }
-      for (const r of q('SELECT key, value FROM settings').all()) {
-        try {
-          out[r.key] = JSON.parse(r.value)
-        } catch {
-          /* ignore a bad row, keep the default */
-        }
-      }
-      return out
-    },
-
-    setSettings(patch) {
-      const ins = q('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
-      for (const key of Object.keys(DEFAULT_SETTINGS)) {
-        if (patch[key] !== undefined) ins.run(key, JSON.stringify(patch[key]))
-      }
-      return this.getSettings()
+      return { ...DEFAULT_SETTINGS }
     }
   }
 }

@@ -15,6 +15,7 @@ import {
   Segment,
   Spinner
 } from '../components/ui.jsx'
+import { Rise, Skeleton } from '../components/motion.jsx'
 import { Textarea } from '@/components/base/textarea/textarea'
 import { fmtOffset, fmtRange, fmtStamp, fmtNum, ruleName, STATUS_LABEL } from '../lib/format.js'
 
@@ -22,6 +23,22 @@ const STATUS_ITEMS = ['new', 'investigating', 'resolved'].map((value) => ({
   value,
   label: STATUS_LABEL[value]
 }))
+
+/** A user or IP address: pressing it lists every alert that involves it. */
+function Entity({ value }) {
+  const nav = useNavigate()
+  if (!value) return '—'
+  return (
+    <button
+      type="button"
+      className="entity"
+      title={`Show every alert involving ${value}`}
+      onClick={() => nav(`/alerts?entity=${encodeURIComponent(value)}`)}
+    >
+      {value}
+    </button>
+  )
+}
 
 function Explanation({ alertId, explanation, onChanged }) {
   const { ollama, toast, explain } = useApp()
@@ -97,8 +114,12 @@ function Checklist({ alertId, items }) {
       /* optional convenience only */
     }
   }
+  const share = items.length ? done.length / items.length : 0
   return (
     <div className="stack stack--tight">
+      <div className="progress" aria-hidden="true">
+        <span style={{ transform: `scaleX(${share})` }} />
+      </div>
       {items.map((text, i) => (
         <Check key={`${alertId}-${i}`} checked={done.includes(i)} onChange={() => toggle(i)}>
           {text}
@@ -135,8 +156,8 @@ function Evidence({ events, total }) {
             <span key="t" className="nowrap">
               {fmtStamp(e.t)}
             </span>,
-            e.user || '—',
-            e.ip || '—',
+            <Entity key="u" value={e.user} />,
+            <Entity key="i" value={e.ip} />,
             <Badge key="y" tone={TYPE_TONE[e.type] || 'gray'}>
               {e.type}
             </Badge>,
@@ -161,12 +182,7 @@ function Notes({ alertId, initial }) {
   const [saved, setSaved] = useState(null) // null | 'saving' | 'saved'
   const timer = useRef(null)
   const latest = useRef(initial)
-
-  useEffect(() => {
-    setText(initial)
-    latest.current = initial
-    setSaved(null)
-  }, [alertId, initial])
+  const typed = useRef(initial)
 
   const flush = useCallback(
     async (value) => {
@@ -179,7 +195,18 @@ function Notes({ alertId, initial }) {
     [alertId, updateAlert]
   )
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // moving to another alert before the pause ends must not lose what was typed
+  const flushRef = useRef(flush)
+  useEffect(() => {
+    flushRef.current = flush
+  })
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      flushRef.current(typed.current)
+    },
+    []
+  )
 
   return (
     <div className="stack stack--tight">
@@ -189,6 +216,7 @@ function Notes({ alertId, initial }) {
         value={text}
         onChange={(v) => {
           setText(v)
+          typed.current = v
           clearTimeout(timer.current)
           timer.current = setTimeout(() => flush(v), 700)
         }}
@@ -205,7 +233,8 @@ function Notes({ alertId, initial }) {
   )
 }
 
-export function AlertDetail({ alertId, refreshKey }) {
+/** Mount with `key={alertId}`, so nothing carries over from the previous alert. */
+export function AlertDetail({ alertId, onStatus }) {
   const { alerts, updateAlert, explain } = useApp()
   const nav = useNavigate()
   const [data, setData] = useState(null)
@@ -221,9 +250,8 @@ export function AlertDetail({ alertId, refreshKey }) {
   }, [alertId])
 
   useEffect(() => {
-    setData(null)
     load()
-  }, [load, refreshKey])
+  }, [load])
 
   // when a background explanation lands for this alert, pick it up
   useEffect(() => {
@@ -231,15 +259,16 @@ export function AlertDetail({ alertId, refreshKey }) {
   }, [explain, alertId, load])
 
   if (error) return <div className="detail muted">{error}</div>
-  if (!data) return null
+  if (!data) return <Skeleton className="detail" />
   const { alert, events, explanation, related } = data
   const rule = RULE_BY_ID[alert.ruleId]
   // the shared list is updated first, so the keyboard shortcuts show up here too
   const status = alerts.find((a) => a.id === alert.id)?.status ?? alert.status
+  const setStatus = onStatus || ((next) => updateAlert(alert.id, { status: next }))
 
   return (
-    <div key={alertId} className="detail">
-      <div className="stack">
+    <div className="detail">
+      <header className={`detail-head tone-${alert.severity}`}>
         <div className="row row--tight">
           <SeverityBadge severity={alert.severity} />
           <StatusBadge status={status} />
@@ -247,60 +276,65 @@ export function AlertDetail({ alertId, refreshKey }) {
             {alert.ruleId} · {ruleName(alert.ruleId)}
           </span>
         </div>
-        <h2 style={{ fontSize: 20 }}>{alert.title}</h2>
-        <div className="row wrap small muted">
-          <span>{fmtRange(alert.firstT, alert.lastT)} UTC</span>
-          {alert.subject && <span>Subject: {alert.subject}</span>}
-          <span>
-            {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
-          </span>
+        <h2 className="detail-title">{alert.title}</h2>
+        <div className="row wrap spread">
+          <div className="row wrap small muted">
+            <span>{fmtRange(alert.firstT, alert.lastT)} UTC</span>
+            {alert.subject && (
+              <span>
+                Subject: <Entity value={alert.subject} />
+              </span>
+            )}
+            <span>
+              {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
+            </span>
+          </div>
+          <Segment label="Status" items={STATUS_ITEMS} value={status} onChange={setStatus} />
         </div>
-      </div>
+      </header>
 
-      <div className="row">
-        <span className="small strong">Status</span>
-        <Segment
-          label="Status"
-          items={STATUS_ITEMS}
-          value={status}
-          onChange={(v) => updateAlert(alert.id, { status: v }).then(load)}
-        />
-        <span className="tiny muted">Shortcuts 1 / 2 / 3</span>
-      </div>
+      <Rise>
+        <Card title="What happened">
+          <p>{alert.summary}</p>
+          <div className="divider" />
+          <p className="small strong">Why it may matter</p>
+          <Explanation alertId={alert.id} explanation={explanation} onChanged={load} />
+        </Card>
+      </Rise>
+
+      <Rise order={1}>
+        <Card title="Evidence" description="Press a user or IP to see everything it touched">
+          <Evidence events={events} total={alert.evidenceTotal} />
+        </Card>
+      </Rise>
 
       {alert.incident != null && (
-        <Notice icon={Info} title={`Part of incident ${alert.incident}`}>
-          These alerts share evidence or the same subject close in time:
-          <div className="row wrap" style={{ marginTop: 8 }}>
-            {related.map((r) => (
-              <Button key={r.id} size="sm" onClick={() => nav(`/alerts/${r.id}`)}>
-                {r.ruleId}
-                <StatusBadge status={r.status} />
-              </Button>
-            ))}
-          </div>
-        </Notice>
+        <Rise order={2}>
+          <Notice icon={Info} title={`Part of incident ${alert.incident}`}>
+            These alerts share evidence or the same subject close in time:
+            <div className="row wrap" style={{ marginTop: 8 }}>
+              {related.map((r) => (
+                <Button key={r.id} size="sm" onClick={() => nav(`/alerts/${r.id}`)}>
+                  {r.ruleId}
+                  <StatusBadge status={r.status} />
+                </Button>
+              ))}
+            </div>
+          </Notice>
+        </Rise>
       )}
 
-      <Card title="What the rule saw">
-        <p>{alert.summary}</p>
-      </Card>
+      <Rise order={3}>
+        <Card title="What to verify next">
+          <Checklist alertId={alert.id} items={rule?.verify ?? []} />
+        </Card>
+      </Rise>
 
-      <Card title="Why it may matter">
-        <Explanation alertId={alert.id} explanation={explanation} onChanged={load} />
-      </Card>
-
-      <Card title="What to verify next">
-        <Checklist alertId={alert.id} items={rule?.verify ?? []} />
-      </Card>
-
-      <Card title="Evidence">
-        <Evidence events={events} total={alert.evidenceTotal} />
-      </Card>
-
-      <Card title="Your notes">
-        <Notes alertId={alert.id} initial={alert.note} />
-      </Card>
+      <Rise order={4}>
+        <Card title="Your notes">
+          <Notes alertId={alert.id} initial={alert.note} />
+        </Card>
+      </Rise>
     </div>
   )
 }

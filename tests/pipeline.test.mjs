@@ -277,3 +277,39 @@ test('a poor answer does not switch the model off for the remaining alerts', asy
     server.close()
   }
 })
+
+test('filtering by a user or IP finds every alert whose evidence names it', async () => {
+  const db = openDb(':memory:')
+  const { importId } = await importInto(db)
+  const all = db.listAlerts({ importId }).rows
+  const detail = all.map((a) => db.getAlert(a.id))
+  const ip = detail.flatMap((d) => d.events).find((e) => e.ip).ip
+  const expected = detail
+    .filter((d) => d.alert.subject === ip || d.events.some((e) => e.ip === ip || e.user === ip))
+    .map((d) => d.alert.id)
+    .sort()
+  const found = db
+    .listAlerts({ importId, entity: ip })
+    .rows.map((a) => a.id)
+    .sort()
+  assert.ok(found.length > 0)
+  assert.deepEqual(found, expected)
+  assert.equal(db.listAlerts({ importId, entity: 'nobody-here' }).rows.length, 0)
+})
+
+test('overview figures add up to the file', async () => {
+  const db = openDb(':memory:')
+  const { importId } = await importInto(db)
+  const { days, heat, users, ips } = db.getStats(importId)
+  const summary = db.getSummary(importId)
+  const sum = (list, key) => list.reduce((n, item) => n + item[key], 0)
+  assert.equal(sum(days, 'events'), summary.totalEvents)
+  assert.equal(sum(days, 'alerts'), summary.totalAlerts)
+  assert.equal(sum(heat, 'events'), summary.totalEvents)
+  assert.ok(days.every((d, i) => i === 0 || d.t - days[i - 1].t === 86400000))
+  assert.ok(heat.every((c) => c.weekday >= 0 && c.weekday < 7 && c.hour >= 0 && c.hour < 24))
+  // the same number the entity filter would show
+  for (const top of [users[0], ips[0]]) {
+    assert.equal(db.listAlerts({ importId, entity: top.value }).rows.length >= top.alerts, true)
+  }
+})

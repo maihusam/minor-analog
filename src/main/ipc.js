@@ -57,8 +57,7 @@ export function registerIpc({ db, getWindow }) {
     try {
       const result = await runImport({ db, filePath }, (p) => send('import:stage', p))
       send('import:stage', { stage: 'done' })
-      if (db.getSettings().autoExplain)
-        startExplain(result.importId, db.pendingExplainIds(result.importId))
+      startExplain(result.importId, db.pendingExplainIds(result.importId))
       return result
     } finally {
       importing = false
@@ -76,14 +75,12 @@ export function registerIpc({ db, getWindow }) {
     return doImport(pick.filePaths[0])
   })
 
+  handle('app:info', () => ({ sample: !app.isPackaged }))
+
   handle('import:sample', () => {
-    // Packaged builds ship the sample in resources/; in development it sits in the project folder.
-    const candidates = [
-      join(process.resourcesPath || '', 'sample-data', 'logs.csv'),
-      join(app.getAppPath(), 'sample-data', 'logs.csv')
-    ]
-    const found = candidates.find((p) => existsSync(p))
-    if (!found) throw new UserError('The sample dataset was not found.')
+    if (app.isPackaged) throw new UserError('The sample dataset is not part of this build.')
+    const found = join(app.getAppPath(), 'sample-data', 'logs.csv')
+    if (!existsSync(found)) throw new UserError('The sample dataset was not found.')
     return doImport(found)
   })
 
@@ -103,6 +100,8 @@ export function registerIpc({ db, getWindow }) {
 
   handle('summary:get', ({ importId }) => db.getSummary(int(importId, 'import')))
 
+  handle('stats:get', ({ importId }) => db.getStats(int(importId, 'import')))
+
   handle('timeline:get', ({ importId, from, to }) =>
     db.getTimeline(
       int(importId, 'import'),
@@ -118,7 +117,8 @@ export function registerIpc({ db, getWindow }) {
       ruleId: q.ruleId || undefined,
       status: q.status || undefined,
       search: typeof q.search === 'string' ? q.search.trim().slice(0, 100) : undefined,
-      sort: q.sort === 'time' ? 'time' : 'severity'
+      sort: q.sort === 'time' ? 'time' : 'severity',
+      entity: typeof q.entity === 'string' ? q.entity.slice(0, 100) : undefined
     })
   )
 
@@ -168,8 +168,6 @@ export function registerIpc({ db, getWindow }) {
   })
 
   handle('ollama:status', () => getOllamaStatus(db.getSettings()))
-  handle('settings:get', () => db.getSettings())
-  handle('settings:set', (patch) => db.setSettings(patch))
 
   handle('report:export', async ({ importId }) => {
     const id = int(importId, 'import')

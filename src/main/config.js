@@ -1,8 +1,7 @@
 // Everything tunable lives here: thresholds, column aliases, defaults.
 
 export const DEFAULT_SETTINGS = {
-  model: 'qwen2.5:0.5b',
-  autoExplain: true
+  model: 'qwen2.5:0.5b'
 }
 
 export const OLLAMA_URL = 'http://127.0.0.1:11434'

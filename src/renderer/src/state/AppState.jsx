@@ -30,7 +30,7 @@ export function AppStateProvider({ children }) {
   const [summary, setSummary] = useState(null)
   const [alerts, setAlerts] = useState([])
   const [ollama, setOllama] = useState(null)
-  const [settings, setSettings] = useState(null)
+  const [canSample, setCanSample] = useState(false)
   const [run, setRun] = useState(IDLE)
   const [explain, setExplain] = useState(null)
 
@@ -86,22 +86,17 @@ export function AppStateProvider({ children }) {
     }
   }, [])
 
-  const saveSettings = useCallback(
-    async (patch) => {
-      setSettings(await api.setSettings(patch))
-      refreshOllama()
-    },
-    [refreshOllama]
-  )
-
   // first load
   useEffect(() => {
     ;(async () => {
       const list = await refreshImports()
       const current = activeRef.current
       if (!list.some((i) => i.id === current)) setActive(list[0]?.id ?? null)
-      setSettings(await api.getSettings())
     })()
+    api
+      .appInfo()
+      .then((info) => setCanSample(info.sample))
+      .catch(() => {})
     refreshOllama()
     const poll = setInterval(refreshOllama, 10000)
     return () => clearInterval(poll)
@@ -114,8 +109,13 @@ export function AppStateProvider({ children }) {
   // events pushed from the main process
   useEffect(() => {
     let lastRefresh = 0
+    // the first stage means a file was really chosen: only now does the screen change
     const offStage = api.onImportStage(({ stage }) =>
-      setRun((r) => ({ ...r, stage, stageTimes: { ...r.stageTimes, [stage]: Date.now() } }))
+      setRun((r) => {
+        const from = stage === 'reading' ? IDLE : r
+        const stageTimes = { ...from.stageTimes, [stage]: Date.now() }
+        return { ...from, phase: 'running', stage, stageTimes }
+      })
     )
     const offProgress = api.onExplainProgress((p) => {
       setExplain(p)
@@ -139,16 +139,11 @@ export function AppStateProvider({ children }) {
   }, [refreshActive])
 
   // ---- actions ------------------------------------------------------------
+  const busy = useRef(false) // the file window is open, or an import is running
   const startImport = useCallback(
     async (kind, path) => {
-      if (run.phase === 'running') return null
-      setRun({
-        phase: 'running',
-        stage: 'reading',
-        result: null,
-        error: null,
-        stageTimes: { reading: Date.now() }
-      })
+      if (busy.current) return null
+      busy.current = true
       try {
         const result =
           kind === 'sample'
@@ -156,10 +151,7 @@ export function AppStateProvider({ children }) {
             : kind === 'path'
               ? await api.importPath(path)
               : await api.importFile()
-        if (!result) {
-          setRun(IDLE)
-          return null
-        }
+        if (!result) return null // the file window was closed: nothing changes
         await refreshImports()
         setActive(result.importId)
         setRun((r) => ({ ...r, phase: 'done', stage: 'done', result }))
@@ -167,9 +159,11 @@ export function AppStateProvider({ children }) {
       } catch (err) {
         setRun((r) => ({ ...r, phase: 'error', error: err.message }))
         return null
+      } finally {
+        busy.current = false
       }
     },
-    [run.phase, refreshImports, setActive]
+    [refreshImports, setActive]
   )
 
   const resetRun = useCallback(() => setRun(IDLE), [])
@@ -177,6 +171,7 @@ export function AppStateProvider({ children }) {
   const removeImport = useCallback(
     async (id) => {
       await api.deleteImport(id)
+      setRun((r) => (r.result?.importId === id ? IDLE : r))
       const list = await refreshImports()
       if (activeRef.current === id) setActive(list[0]?.id ?? null)
       toast({ title: 'Import deleted', tone: 'info' })
@@ -211,14 +206,13 @@ export function AppStateProvider({ children }) {
       summary,
       alerts,
       ollama,
-      settings,
+      canSample,
       run,
       explain,
       setActive,
       refreshImports,
       refreshActive,
       refreshOllama,
-      saveSettings,
       startImport,
       resetRun,
       removeImport,
@@ -231,14 +225,13 @@ export function AppStateProvider({ children }) {
       summary,
       alerts,
       ollama,
-      settings,
+      canSample,
       run,
       explain,
       setActive,
       refreshImports,
       refreshActive,
       refreshOllama,
-      saveSettings,
       startImport,
       resetRun,
       removeImport,
