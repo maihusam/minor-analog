@@ -1,4 +1,5 @@
 import { ThemeProvider } from 'next-themes'
+import '@fontsource-variable/archivo/wdth.css'
 import './tailwind.css'
 
 export function Provider({ children }) {

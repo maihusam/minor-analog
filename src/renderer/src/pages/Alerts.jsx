@@ -5,12 +5,10 @@ import { RiSearchLine } from '@remixicon/react'
 import { RULE_META } from '@shared/ruleMeta.js'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
-import { SeverityBadge, StatusBadge } from '../components/common.jsx'
+import { StatusBadge } from '../components/common.jsx'
 import { Badge, Button, Pick, Segment } from '../components/ui.jsx'
 import { Input } from '@/components/base/input/input'
 import { Kbd } from '@/components/base/kbd/kbd'
-import AnimatedList from '../reactbits/AnimatedList/AnimatedList.jsx'
-import { useColors } from '../theme/useColors.js'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
 import { fmtNum, fmtStampShort, SEV, STATUS_LABEL } from '../lib/format.js'
@@ -27,7 +25,7 @@ export default function Alerts() {
   const [status, setStatus] = useState('open') // 'open' hides resolved
   const [sort, setSort] = useState('severity')
   const searchRef = useRef(null)
-  const { theme, accent } = useColors()
+  const listRef = useRef(null)
   const rule = params.get('rule')
 
   const entity = params.get('entity')
@@ -83,6 +81,10 @@ export default function Alerts() {
     if (!selectedId && shown.length)
       nav(`/alerts/${shown[0].id}${params.toString() ? '?' + params : ''}`, { replace: true })
   }, [selectedId, shown, nav, params])
+
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+  }, [selectedId, shown])
 
   // resolving moves on to the next open alert, and can be taken back
   const changeStatus = useCallback(
@@ -156,7 +158,7 @@ export default function Alerts() {
       <div className="alerts-side">
         <div className="alerts-tools">
           <div className="row spread">
-            <h1 style={{ fontSize: 18 }}>Alerts</h1>
+            <h1 className="page-title">Alerts</h1>
             <span className="small muted">
               {shown.length} of {fmtNum(alerts.length)}
             </span>
@@ -227,7 +229,7 @@ export default function Alerts() {
             ))}
         </div>
 
-        <div className="alerts-list">
+        <div className="alerts-list" ref={listRef}>
           {shown.length === 0 ? (
             <div className="empty">
               <ShieldCheck size={28} />
@@ -239,44 +241,26 @@ export default function Alerts() {
               </p>
             </div>
           ) : (
-            <AnimatedList
-              className="fill"
-              items={shown}
-              theme={theme}
-              accentColor={accent}
-              frame={false}
-              width="100%"
-              maxHeight="none"
-              radius={12}
-              gap={8}
-              fadeSize={24}
-              animateOnce
-              stagger={0.03}
-              selectOnHover={false}
-              enableArrowNavigation={false}
-              followSelection
-              selectedIndex={shown.findIndex((a) => a.id === selectedId)}
-              onItemSelect={(a) => open(a.id)}
-              renderItem={(a) => (
-                <div
-                  className={`grow alerts-item tone-${a.severity}${a.status === 'resolved' ? ' resolved' : ''}`}
-                >
-                  <span className="sev-stripe" aria-hidden="true" />
-                  <div className="row row--tight wrap">
-                    <SeverityBadge severity={a.severity} />
-                    <span className="tiny muted">
-                      {a.ruleId} · {fmtStampShort(a.firstT)}
-                    </span>
-                    <span className="row row--tight push">
-                      {a.incident != null && <Badge tone="purple">Incident {a.incident}</Badge>}
-                      {a.status !== 'new' && <StatusBadge status={a.status} />}
-                    </span>
-                  </div>
-                  <p className="strong clamp2">{a.title}</p>
-                  {a.subject && <p className="small muted truncate">{a.subject}</p>}
-                </div>
-              )}
-            />
+            shown.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className={`queue-item tone-${a.severity}`}
+                aria-current={a.id === selectedId || undefined}
+                data-resolved={a.status === 'resolved' || undefined}
+                onClick={() => open(a.id)}
+              >
+                <span className="sev-dot" role="img" aria-label={SEV[a.severity].label} />
+                <span className="grow">
+                  <span className="queue-title">{a.title}</span>
+                  <span className="small queue-meta">
+                    {fmtStampShort(a.firstT)}
+                    {a.incident != null && `, incident ${a.incident}`}
+                  </span>
+                </span>
+                {a.status !== 'new' && <StatusBadge status={a.status} />}
+              </button>
+            ))
           )}
         </div>
 
@@ -290,7 +274,7 @@ export default function Alerts() {
         </div>
       </div>
 
-      <div className="alerts-detail">
+      <div className="alerts-detail" data-empty={selectedId ? undefined : ''}>
         {selectedId ? (
           <AlertDetail
             key={selectedId}
@@ -304,6 +288,8 @@ export default function Alerts() {
           </div>
         )}
       </div>
+
+      <div className="alerts-stage" data-stage />
     </div>
   )
 }

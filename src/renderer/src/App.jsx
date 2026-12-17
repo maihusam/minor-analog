@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useTheme } from 'next-themes'
 import { MotionConfig, motion } from 'motion/react'
@@ -7,7 +7,8 @@ import { ImportError } from './components/ImportError.jsx'
 import { Shortcuts } from './components/Shortcuts.jsx'
 import { api } from './lib/api.js'
 import { useApp } from './state/AppState.jsx'
-import { Sidebar, TopBar } from './components/Shell.jsx'
+import { StageCanvas } from './stage/StageCanvas.jsx'
+import { TopBar } from './components/Shell.jsx'
 import { NAV } from './lib/nav.js'
 import { CommandPalette } from './components/CommandPalette.jsx'
 import { DropOverlay } from './components/Overlays.jsx'
@@ -18,6 +19,9 @@ import Alerts from './pages/Alerts.jsx'
 import CasesPage from './pages/CasesPage.jsx'
 import ImportPage from './pages/ImportPage.jsx'
 
+// these screens let the 3D stage show through
+const OPEN = ['', 'alerts']
+
 export default function App() {
   const nav = useNavigate()
   const { startImport, run } = useApp()
@@ -25,7 +29,12 @@ export default function App() {
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
   const closeHelp = useCallback(() => setHelp(false), [])
+  const main = useRef(null)
   const screen = useLocation().pathname.split('/')[1]
+
+  useEffect(() => {
+    main.current?.scrollTo(0, 0)
+  }, [screen])
 
   // keep the native window frame in step with the chosen theme
   useEffect(() => {
@@ -67,28 +76,26 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="app">
-        <Sidebar />
-        <div className="main-col">
-          <TopBar onPalette={() => setPalette(true)} onHelp={() => setHelp(true)} />
-          <main className="main" id="main">
-            <motion.div
-              key={screen}
-              className="route"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: EASE }}
-            >
-              <Routes>
-                <Route path="/" element={<Overview />} />
-                <Route path="/timeline" element={<TimelinePage />} />
-                <Route path="/alerts/:id?" element={<Alerts />} />
-                <Route path="/cases" element={<CasesPage />} />
-                <Route path="/import" element={<ImportPage />} />
-                <Route path="*" element={<Overview />} />
-              </Routes>
-            </motion.div>
-          </main>
-        </div>
+        <StageCanvas scroller={main} />
+        <TopBar onPalette={() => setPalette(true)} onHelp={() => setHelp(true)} />
+        <main className="main" id="main" ref={main}>
+          <motion.div
+            key={screen}
+            className={OPEN.includes(screen) ? 'route' : 'route route--solid'}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, ease: EASE }}
+          >
+            <Routes>
+              <Route path="/" element={<Overview />} />
+              <Route path="/timeline" element={<TimelinePage />} />
+              <Route path="/alerts/:id?" element={<Alerts />} />
+              <Route path="/cases" element={<CasesPage />} />
+              <Route path="/import" element={<ImportPage />} />
+              <Route path="*" element={<Overview />} />
+            </Routes>
+          </motion.div>
+        </main>
         <CommandPalette open={palette} onClose={closePalette} />
         <DropOverlay />
         <ImportError />

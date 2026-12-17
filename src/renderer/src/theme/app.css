@@ -1,5 +1,5 @@
 :root {
-  --font-inter: -apple-system, 'Segoe UI';
+  --font-inter: 'Archivo Variable', -apple-system, 'Segoe UI';
   --font: var(--font-inter), system-ui, sans-serif;
   --bg: var(--color-background-full);
   --panel: var(--color-background-primary-default);

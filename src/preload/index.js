@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteImport: (id) => call('imports:delete', { id }),
   getSummary: (importId) => call('summary:get', { importId }),
   getStats: (importId) => call('stats:get', { importId }),
+  getPlaces: (importId) => call('places:get', { importId }),
   getTimeline: (importId, from, to) => call('timeline:get', { importId, from, to }),
   listAlerts: (query) => call('alerts:list', query),
   getAlert: (alertId) => call('alerts:detail', { alertId }),

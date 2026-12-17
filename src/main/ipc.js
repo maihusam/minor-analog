@@ -12,6 +12,13 @@ const int = (v, name) => {
   return n
 }
 
+/** Window buttons drawn over the app's own top bar, in the colours of the theme. */
+export const titleBar = (dark) => ({
+  color: dark ? '#0c0d0e' : '#f5f5f3',
+  symbolColor: dark ? '#f1f2f2' : '#141516',
+  height: 55
+})
+
 export function registerIpc({ db, getWindow }) {
   const send = (channel, payload) => {
     const win = getWindow()
@@ -101,6 +108,8 @@ export function registerIpc({ db, getWindow }) {
   handle('summary:get', ({ importId }) => db.getSummary(int(importId, 'import')))
 
   handle('stats:get', ({ importId }) => db.getStats(int(importId, 'import')))
+
+  handle('places:get', ({ importId }) => db.getPlaces(int(importId, 'import')))
 
   handle('timeline:get', ({ importId, from, to }) =>
     db.getTimeline(
@@ -208,6 +217,7 @@ export function registerIpc({ db, getWindow }) {
   // keeps the native frame and menus in step with the theme chosen in the app
   handle('window:theme', ({ dark }) => {
     nativeTheme.themeSource = dark ? 'dark' : 'light'
+    if (process.platform !== 'darwin') getWindow()?.setTitleBarOverlay(titleBar(dark))
     return true
   })
 }

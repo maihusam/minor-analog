@@ -129,8 +129,6 @@ function Checklist({ alertId, items }) {
   )
 }
 
-const TYPE_TONE = { LOGIN_FAILED: 'red', LOGIN_SUCCESS: 'green' }
-
 function Evidence({ events, total }) {
   const t0 = events[0]?.t ?? 0
   const detail = (e) => e.filePath || e.message || (e.port != null ? `port ${e.port}` : '')
@@ -158,9 +156,7 @@ function Evidence({ events, total }) {
             </span>,
             <Entity key="u" value={e.user} />,
             <Entity key="i" value={e.ip} />,
-            <Badge key="y" tone={TYPE_TONE[e.type] || 'gray'}>
-              {e.type}
-            </Badge>,
+            <Badge key="y">{e.type}</Badge>,
             <span key="d" className="muted truncate clip block" title={detail(e)}>
               {detail(e)}
             </span>
@@ -271,7 +267,6 @@ export function AlertDetail({ alertId, onStatus }) {
       <header className={`detail-head tone-${alert.severity}`}>
         <div className="row row--tight">
           <SeverityBadge severity={alert.severity} />
-          <StatusBadge status={status} />
           <span className="small muted">
             {alert.ruleId} · {ruleName(alert.ruleId)}
           </span>

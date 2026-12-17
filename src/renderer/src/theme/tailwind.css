@@ -3,3 +3,4 @@
    layer, where a utility class on a Board UI component still wins. */
 @import '../boardui/styles/globals.css';
 @import './app.css';
+@import './horizon.css';

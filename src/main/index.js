@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { openDb } from './db.js'
-import { registerIpc } from './ipc.js'
+import { registerIpc, titleBar } from './ipc.js'
 
 let mainWindow = null
 
@@ -15,6 +15,9 @@ function createWindow() {
     minHeight: 700,
     show: false,
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: process.platform === 'darwin' || titleBar(false),
+    backgroundColor: '#f5f5f3',
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

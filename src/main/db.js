@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_SETTINGS, MAX_EVIDENCE } from './config.js'
 import { STATUSES } from '../shared/ruleMeta.js'
+import { locate } from './places.js'
 
 const SCHEMA = `
 PRAGMA foreign_keys = ON;
@@ -439,6 +440,51 @@ export function openDb(path) {
         users: top('user'),
         ips: top('ip')
       }
+    },
+
+    /**
+     * Where things happened, for the globe. Only places named in the log and known to the
+     * offline city list are returned. `usual` is the user's most common place, given only
+     * when the alert happened somewhere else.
+     */
+    getPlaces(importId) {
+      const spots = new Map() // location text -> { name, at } or null
+      const spot = (name) => {
+        if (!spots.has(name)) {
+          const at = locate(name)
+          spots.set(name, at && { name, at })
+        }
+        return spots.get(name)
+      }
+      const places = []
+      const usual = new Map() // user -> their most common place
+      for (const r of q(
+        `SELECT user, location, COUNT(*) AS n FROM events
+         WHERE import_id = ? AND location IS NOT NULL GROUP BY user, location ORDER BY n DESC`
+      ).all(importId)) {
+        const found = spot(r.location)
+        if (!found) continue
+        if (r.user && !usual.has(r.user)) usual.set(r.user, found)
+        const known = places.find((p) => p.name === r.location)
+        if (known) known.events += r.n
+        else places.push({ ...found, events: r.n })
+      }
+      const alerts = new Map()
+      for (const r of q(
+        `SELECT a.id, e.user, e.location FROM alerts a
+         JOIN alert_events ae ON ae.alert_id = a.id JOIN events e ON e.id = ae.event_id
+         WHERE a.import_id = ? AND e.location IS NOT NULL
+         GROUP BY a.id, e.user, e.location ORDER BY MIN(e.t)`
+      ).all(importId)) {
+        const found = spot(r.location)
+        if (!found) continue
+        const home = usual.get(r.user)
+        const away = home && home.name !== found.name
+        const known = alerts.get(r.id)
+        if (!known || (away && !known.usual))
+          alerts.set(r.id, { id: r.id, ...found, usual: away ? home : null })
+      }
+      return { places: places.sort((a, b) => b.events - a.events), alerts: [...alerts.values()] }
     },
 
     getAlert(id) {

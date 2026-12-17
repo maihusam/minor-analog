@@ -63,19 +63,14 @@ export function Button({ variant = 'secondary', size, className, ...rest }) {
   )
 }
 
+/** Colour is kept for severity and errors; every other badge is plain. */
 export function Badge({ tone = 'gray', children }) {
   const color = {
     critical: 'rose',
     red: 'rose',
     high: 'orange',
     orange: 'orange',
-    medium: 'yellow',
-    blue: 'blue',
-    new: 'blue',
-    investigating: 'purple',
-    purple: 'purple',
-    resolved: 'lime',
-    green: 'lime'
+    medium: 'yellow'
   }[tone]
   return (
     <Chip variant="caption" color={color || 'neutral'} className="gap-1">

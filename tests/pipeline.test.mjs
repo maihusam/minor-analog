@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { locate } from '../src/main/places.js'
 import { openDb } from '../src/main/db.js'
 import { runImport } from '../src/main/importer.js'
 import {
@@ -325,4 +326,23 @@ test('each case in the list carries its own breakdown', async () => {
   assert.deepEqual([item.firstT, item.lastT], [summary.firstT, summary.lastT])
   db.updateAlert(db.listAlerts({ importId }).rows[0].id, { status: 'resolved' })
   assert.equal(db.listImports()[0].resolvedCount, 1)
+})
+
+test('places come from the log, and an alert away from home names both ends', async () => {
+  const db = openDb(':memory:')
+  const { importId } = await importInto(db)
+  const { places, alerts } = db.getPlaces(importId)
+  assert.ok(places.some((p) => p.name === 'Pune, IN'))
+  assert.ok(!places.some((p) => p.name === 'Unknown'))
+  const moscow = alerts.find((a) => a.name === 'Moscow, RU')
+  assert.deepEqual(moscow.at, [55.8, 37.6])
+  assert.match(moscow.usual.name, /, IN$/)
+})
+
+test('a place is found by city, country or both, and never guessed', () => {
+  assert.deepEqual(locate('Frankfurt, DE'), locate('Frankfurt, Germany'))
+  assert.deepEqual(locate('Bangalore, India'), locate('Bengaluru, IN'))
+  assert.ok(locate('Japan')[0] > 30)
+  for (const text of ['Unknown', '', 'Nowhereville, IN', 'office 3'])
+    assert.equal(locate(text), null)
 })
