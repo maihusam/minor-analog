@@ -9,6 +9,9 @@ export const LLM_TIMEOUT_MS = 60000
 export const MAX_EVIDENCE = 50
 export const MAX_REJECTED_STORED = 5000
 
+// A user or file needs this many other events before an alert is compared with them
+export const MIN_USUAL_EVENTS = 20
+
 // Each step of adding a case stays on screen at least this long, so the progress can
 // be followed on small files. Steps that take longer by themselves are not delayed.
 export const MIN_STAGE_MS = 1100

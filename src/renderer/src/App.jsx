@@ -18,7 +18,8 @@ import TimelinePage from './pages/TimelinePage.jsx'
 import Alerts from './pages/Alerts.jsx'
 import CasesPage from './pages/CasesPage.jsx'
 
-// these screens, and every screen on the first run, let the 3D stage show through
+// Overview, and every screen on the first run, lets the 3D stage show through.
+// Alerts fills the window by itself, so it needs no page background either.
 const OPEN = ['', 'alerts']
 
 export default function App() {

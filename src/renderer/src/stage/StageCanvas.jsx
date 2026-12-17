@@ -17,7 +17,6 @@ export function StageCanvas({ scroller }) {
   const still = useReducedMotion()
   const nav = useNavigate()
   const canvas = useRef(null)
-  const line = useRef(null)
   const tip = useRef(null)
   const [stage, setStage] = useState(null)
   const [found, setFound] = useState(null) // { importId, places, alerts }
@@ -32,7 +31,6 @@ export function StageCanvas({ scroller }) {
     let made
     try {
       made = new Stage(canvas.current, {
-        line: line.current,
         tip: tip.current,
         still,
         onPick: (id) => go.current(`/alerts/${id}`)
@@ -69,22 +67,13 @@ export function StageCanvas({ scroller }) {
     stage?.setPlaces(known?.alerts ?? NONE, known?.places ?? NONE)
   }, [stage, alerts, known])
 
-  const [, screen, id] = pathname.split('/')
-  const name =
-    firstRun || screen === ''
-      ? 'horizon'
-      : screen !== 'alerts'
-        ? 'none'
-        : activeId
-          ? 'side'
-          : 'horizon'
+  const name = firstRun || pathname === '/' ? 'horizon' : 'none'
   // the Earth is shown only when the log names places the app knows
   const globe = !!known?.places.length
-  const pick = screen === 'alerts' ? Number(id) || null : hover
 
   useEffect(() => {
-    stage?.setView({ name, globe, pick })
-  }, [stage, name, globe, pick, alerts])
+    stage?.setView({ name, globe, pick: hover })
+  }, [stage, name, globe, hover, alerts])
 
   useEffect(() => {
     const el = scroller.current
@@ -98,9 +87,6 @@ export function StageCanvas({ scroller }) {
   return (
     <>
       <canvas ref={canvas} className="stage" aria-hidden="true" />
-      <svg className="stage-line" aria-hidden="true">
-        <polyline ref={line} fill="none" />
-      </svg>
       <div ref={tip} className="stage-tip" hidden />
     </>
   )

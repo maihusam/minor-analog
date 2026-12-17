@@ -23,6 +23,15 @@ function mostCommon(events, field) {
 
 const hourOfDay = (minute) => Math.floor((minute % 1440) / 60)
 
+/** Given events per minute, returns a function: minute -> the typical count at that hour. */
+export function typicalPerMinute(perMinute) {
+  const overall = median([...perMinute.values()])
+  const byHour = Array.from({ length: 24 }, () => [])
+  for (const [m, n] of perMinute) byHour[hourOfDay(m)].push(n)
+  const baseline = byHour.map((list) => (list.length >= MIN_SAMPLES ? median(list) : overall))
+  return (m) => baseline[hourOfDay(m)]
+}
+
 /**
  * R4: a minute whose event count is far above the typical active minute *for
  * that hour of day*, so a normal busy afternoon is not mistaken for a spike.
@@ -37,11 +46,7 @@ export function run(events, cfg) {
   }
   if (!perMinute.size) return []
 
-  const overall = median([...perMinute.values()])
-  const byHour = Array.from({ length: 24 }, () => [])
-  for (const [m, n] of perMinute) byHour[hourOfDay(m)].push(n)
-  const baseline = byHour.map((list) => (list.length >= MIN_SAMPLES ? median(list) : overall))
-  const baseFor = (m) => baseline[hourOfDay(m)]
+  const baseFor = typicalPerMinute(perMinute)
 
   const spikeMinutes = [...perMinute.keys()]
     .filter((m) => perMinute.get(m) > multiplier * Math.max(baseFor(m), minBaseline))

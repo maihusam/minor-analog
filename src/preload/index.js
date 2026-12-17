@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   getTimeline: (importId, from, to) => call('timeline:get', { importId, from, to }),
   listAlerts: (query) => call('alerts:list', query),
   getAlert: (alertId) => call('alerts:detail', { alertId }),
+  getNormal: (alertId) => call('alerts:normal', { alertId }),
   updateAlert: (alertId, patch) => call('alerts:update', { alertId, ...patch }),
   listRejected: (importId, offset = 0) => call('rejected:list', { importId, offset }),
   retryExplain: (alertId) => call('explain:retry', { alertId }),

@@ -1,5 +1,5 @@
-// One cloud of dots behind the whole app. The same dots are the Earth (Overview) and
-// the core (Alerts), so moving between screens is one continuous movement.
+// One cloud of dots behind Overview and the welcome screen. The dots are the Earth when
+// the log names known places, and otherwise the core: a ball with a spike per alert.
 import * as T from 'three'
 import LAND from './land.js'
 import { hovered } from './hovered.js'
@@ -53,8 +53,8 @@ const OUT = '\n#include <colorspace_fragment>\n'
 const wrap = (a) => a - TAU * Math.round(a / TAU)
 
 export class Stage {
-  constructor(canvas, { line, tip, onPick, still }) {
-    Object.assign(this, { canvas, line, tip, onPick, still })
+  constructor(canvas, { tip, onPick, still }) {
+    Object.assign(this, { canvas, tip, onPick, still })
     this.gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.scene = new T.Scene()
     this.cam = new T.PerspectiveCamera(FOV, 1, 0.1, 50)
@@ -70,15 +70,13 @@ export class Stage {
     this.tilt = 0
     this.push = 0 // the turn left over when the user lets go
     this.scroll = 0
-    this.lift = 0
     this.settle = 0
     this.mouse = { x: 0, y: 0 }
     this.fresh = true
     this.#dots()
     this.#ball()
     this.pinLayer = new T.Group()
-    this.marker = this.#pin('#fff')
-    this.body.add(this.pinLayer, this.marker)
+    this.body.add(this.pinLayer)
 
     this.abort = new AbortController()
     const on = (name, fn) => window.addEventListener(name, fn, { signal: this.abort.signal })
@@ -148,9 +146,7 @@ export class Stage {
       t: { value: 0 },
       globe: { value: 0 },
       px: { value: 1 },
-      ink: { value: new T.Color() },
-      pick: { value: new T.Vector3(0, 0, 1) },
-      lift: { value: 0 }
+      ink: { value: new T.Color() }
     }
     const points = new T.Points(
       geo,
@@ -159,10 +155,9 @@ export class Stage {
         transparent: true,
         depthWrite: false,
         vertexShader: `attribute vec3 earth;attribute vec4 spike;attribute float seed,warm;
-uniform float t,globe,px,lift;uniform vec3 ink,pick;varying vec4 v;${WOBBLE}
+uniform float t,globe,px;uniform vec3 ink;varying vec4 v;${WOBBLE}
 void main(){float c=1.-globe;
-float up=spike.w*(1.+lift*(1.-smoothstep(0.,.06,1.-dot(position,pick))));
-vec3 p=position*(1.+wobble(position,t)+up)*c+earth*globe;
+vec3 p=position*(1.+wobble(position,t)+spike.w)*c+earth*globe;
 float w=warm*c;vec4 m=modelViewMatrix*vec4(p,1.);
 float face=smoothstep(-.9,.75,normalize(normalMatrix*normalize(p)).z);
 v=vec4(mix(ink,spike.rgb,w),mix(.1+.9*face,1.,w)*(.55+.45*seed));
@@ -302,18 +297,15 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
       : [30, 20]
   }
 
-  /** `name`: horizon, side or none. `globe`: show the Earth. `pick`: the alert in focus. */
+  /** `name`: horizon or none. `globe`: show the Earth. `pick`: the alert in focus. */
   setView(view) {
     const was = this.view
     this.view = view
     if (view.pick !== was.pick || view.name !== was.name) {
       this.spin = this.tilt = this.push = 0
-      this.lift = 0
     }
     if (was.name === 'none') this.fresh = true
     this.#point(null)
-    const a = this.alerts.find((x) => x.id === view.pick)
-    if (a) this.u.pick.value.copy(a.dir)
   }
 
   setScroll(px) {
@@ -338,7 +330,7 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
     if (this.drag) {
       const dx = e.clientX - this.drag.x
       const dy = e.clientY - this.drag.y
-      const rate = this.view.name === 'horizon' ? 0.0025 : 0.007
+      const rate = 0.0025
       this.spin += dx * rate
       // turning speed, per second, so a flick carries on a little
       const gap = Math.max(4, e.timeStamp - this.drag.at)
@@ -383,8 +375,8 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
     return { x: ((q.x + 1) / 2) * this.w, y: ((1 - q.y) / 2) * this.h, front }
   }
 
-  #tipOf(a, lift = 0) {
-    return a.dir.clone().multiplyScalar(1.02 + wobble(a.dir, this.u.t.value) + a.up * (1 + lift))
+  #tipOf(a) {
+    return a.dir.clone().multiplyScalar(1.02 + wobble(a.dir, this.u.t.value) + a.up)
   }
 
   #nearest(x, y) {
@@ -404,27 +396,9 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
 
   /** Where the body should be for the current view. */
   #target(t) {
-    const { name, globe, pick } = this.view
+    const { globe, pick } = this.view
     const wide = this.w / this.h
     const sway = this.still ? 0 : Math.sin(t * 0.1)
-    if (name === 'side') {
-      // the space right of the detail panel
-      const room = Math.max(280, this.w - (this.panel?.right ?? this.w * 0.7))
-      const out = {
-        s: ((Math.min(room, this.h) * 0.34) / this.h) * TALL,
-        x: ((this.w - room / 2) / this.w - 0.5) * TALL * wide,
-        y: -0.05,
-        g: 0
-      }
-      const a = this.alerts.find((q) => q.id === pick)
-      if (!a) return { ...out, yaw: sway, pitch: 0.1 }
-      // turn until the chosen spike points at the reader and towards the panel
-      const around = Math.hypot(a.dir.x, a.dir.z)
-      const yaw = Math.asin(Math.max(-1, -0.7 / around)) - Math.atan2(a.dir.x, a.dir.z)
-      const depth = Math.sqrt(Math.max(0, 0.51 - a.dir.y ** 2))
-      const pitch = Math.atan2(a.dir.y, depth) - Math.atan2(0.5, 0.51)
-      return { ...out, yaw: yaw + sway * 0.06, pitch }
-    }
     const s = 2.5 * Math.min(1, wide / 1.45)
     const out = { s, x: 0, y: (this.alerts.length ? 0.5 : 0.2) - s, g: globe ? 1 : 0 }
     if (!globe) {
@@ -449,14 +423,9 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
     // nothing is drawn while another screen, or the page below the Earth, covers it
     const hidden = this.view.name === 'none' || this.scroll > this.h * 0.95
     this.canvas.style.visibility = hidden ? 'hidden' : ''
-    if (hidden) {
-      this.line.style.opacity = 0
-      return
-    }
+    if (hidden) return
     const t = this.still ? 4 : ms / 1000
     const ease = this.still ? 1 : 1 - Math.exp(-dt * 4.2)
-    const side = this.view.name === 'side'
-    this.panel = side ? document.querySelector('.alerts-detail')?.getBoundingClientRect() : null
 
     const to = this.#target(t)
     if (!this.drag && !this.still) {
@@ -477,20 +446,15 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
         now.y -= 0.5
         now.yaw -= 0.9
       }
-      this.size = null
       this.fresh = false
     }
     to.yaw = now.yaw + wrap(to.yaw - now.yaw)
     for (const key in to) now[key] += (to[key] - now[key]) * ease
     if (this.settle > 0) this.#relax(this.still ? 1 : 1 - Math.exp(-dt * 6), dt)
 
-    this.lift += ((side ? 0.3 : 0) - this.lift) * ease
-    const size = side ? 0.8 : 1.5
-    this.size = (this.size ?? size) + (size - (this.size ?? size)) * ease
-    this.u.lift.value = this.lift
     this.u.t.value = t
     this.u.globe.value = now.g
-    this.u.px.value = (this.h / 300) * this.ratio * this.size
+    this.u.px.value = (this.h / 200) * this.ratio
     this.body.scale.setScalar(now.s)
     this.body.position.set(now.x, now.y + (this.scroll / this.h) * TALL, 0)
     this.body.rotation.set(now.pitch, now.yaw, 0)
@@ -512,7 +476,7 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
   }
 
   #drawPins(t) {
-    const { name, pick } = this.view
+    const { pick } = this.view
     const beat = (i) => (this.still ? 0.5 : (t * 0.55 + i * 0.17) % 1)
     this.pins.forEach(({ alert, pin }, i) => {
       const on = alert.id === pick
@@ -521,31 +485,5 @@ gl_PointSize=px*(.75+.6*seed)*(1.+w*.7)*mix(.55+.65*face,.9,globe)*${DIST}/-m.z;
       pin.children[1].scale.setScalar(0.012 + w * (on ? 0.08 : 0.032))
       pin.children[1].material.opacity = (1 - w) * this.now.g
     })
-
-    // a dot on the chosen spike, tied to its details by a line
-    const a = this.alerts.find((q) => q.id === pick)
-    const show = name === 'side' && !!a && !!this.panel && this.now.g < 0.4
-    this.marker.visible = show
-    if (!show) {
-      this.line.style.opacity = 0
-      return
-    }
-    const color = a.open ? SEV_COLOR[a.severity] : GREY
-    const p = this.#tipOf(a, this.lift)
-    const w = beat(0)
-    const [dot, ring] = this.marker.children
-    this.marker.position.copy(p)
-    this.marker.quaternion.copy(this.body.quaternion).invert()
-    dot.scale.setScalar(0.035)
-    ring.scale.setScalar(0.04 + w * 0.13)
-    dot.material.color.set(color)
-    ring.material.color.set(color)
-    ring.material.opacity = 1 - w
-    const s = this.#screen(p)
-    const { right, top } = this.panel
-    const y = top + 62
-    this.line.setAttribute('points', `${right},${y} ${right + 22},${y} ${s.x},${s.y}`)
-    this.line.setAttribute('stroke', color)
-    this.line.style.opacity = s.x > right + 24 ? 1 : 0
   }
 }

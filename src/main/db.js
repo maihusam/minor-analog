@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { DEFAULT_SETTINGS, MAX_EVIDENCE } from './config.js'
 import { STATUSES } from '../shared/ruleMeta.js'
+import { describeNormal } from './normal.js'
 import { locate } from './places.js'
 
 const SCHEMA = `
@@ -515,6 +516,12 @@ export function openDb(path) {
           }))
         : []
       return { alert: alertRow(a), events, explanation, related }
+    },
+
+    /** How the alert compares with the rest of its file. */
+    getNormal(id) {
+      const a = plain(q('SELECT * FROM alerts WHERE id = ?').get(id))
+      return a && describeNormal(q, a)
     },
 
     updateAlert(id, { status, note }) {

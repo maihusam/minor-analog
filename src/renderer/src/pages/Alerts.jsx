@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/common.jsx'
 import { Badge, Button, Pick, Segment } from '../components/ui.jsx'
 import { Input } from '@/components/base/input/input'
 import { Kbd } from '@/components/base/kbd/kbd'
+import { AlertContext } from '../components/AlertContext.jsx'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
 import { fmtNum, fmtStampShort, SEV } from '../lib/format.js'
@@ -133,6 +134,8 @@ export default function Alerts() {
 
   if (imports === null) return null
   if (!imports.length) return <EmptyHome />
+
+  const selectedAlert = alerts.find((a) => a.id === selectedId)
 
   const clearFilter = (name) => {
     params.delete(name)
@@ -277,7 +280,11 @@ export default function Alerts() {
         )}
       </div>
 
-      <div className="alerts-stage" data-stage />
+      {selectedAlert && (
+        <aside className="alerts-context" aria-label="Is this normal?">
+          <AlertContext key={selectedId} alertId={selectedId} severity={selectedAlert.severity} />
+        </aside>
+      )}
     </div>
   )
 }

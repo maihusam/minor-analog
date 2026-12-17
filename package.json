@@ -16,7 +16,7 @@
     "build:win": "pnpm build && electron-builder --win",
     "build:mac": "pnpm build && electron-builder --mac",
     "build:linux": "pnpm build && electron-builder --linux",
-    "test": "node --no-warnings --test tests/parser.test.mjs tests/rules.test.mjs tests/pipeline.test.mjs",
+    "test": "node --no-warnings --test tests/parser.test.mjs tests/rules.test.mjs tests/pipeline.test.mjs tests/normal.test.mjs",
     "gen:data": "node scripts/generate-logs.mjs --rows 20000 --fixtures",
     "gen:big": "node scripts/generate-logs.mjs --rows 500000 --out sample-data/big.csv",
     "bench": "node --no-warnings scripts/bench.mjs",

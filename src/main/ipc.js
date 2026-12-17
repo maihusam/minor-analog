@@ -149,6 +149,12 @@ export function registerIpc({ db, getWindow }) {
     return found
   })
 
+  handle('alerts:normal', ({ alertId }) => {
+    const found = db.getNormal(int(alertId, 'alert'))
+    if (!found) throw new UserError('That alert no longer exists.')
+    return found
+  })
+
   handle('alerts:update', ({ alertId, status, note }) => {
     db.updateAlert(int(alertId, 'alert'), { status, note })
     return true
