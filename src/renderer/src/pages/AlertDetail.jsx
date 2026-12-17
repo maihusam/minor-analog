@@ -77,13 +77,11 @@ function Explanation({ alertId, explanation, onChanged }) {
           {ai ? <Bot size={12} /> : <FileText size={12} />}
           {ai ? 'AI-generated · advisory' : 'Standard description'}
         </Badge>
-        <p className="small muted">
-          {ai
-            ? `${explanation.model} · ${(explanation.durationMs / 1000).toFixed(1)} s`
-            : ollama?.running
-              ? 'The model was unavailable or its answer was unusable.'
-              : 'Ollama is not running.'}
-        </p>
+        {ai && (
+          <p className="small muted">
+            {explanation.model} · {(explanation.durationMs / 1000).toFixed(1)} s
+          </p>
+        )}
         {canRetry && (
           <Button size="sm" className="push" onClick={retry} disabled={busy}>
             {busy ? <Spinner /> : <RotateCw size={12} />}
@@ -129,37 +127,56 @@ function Checklist({ alertId, items }) {
   )
 }
 
+/** Everything the log says about an event that has no column of its own. */
+function EventDetail({ event }) {
+  const message = event.message || ''
+  const extra = [
+    event.filePath && !message.includes(event.filePath) && event.filePath,
+    event.port != null && !message.includes(String(event.port)) && `Port ${event.port}`,
+    event.location !== 'Unknown' && event.location
+  ].filter(Boolean)
+  return (
+    <div className="evidence-detail">
+      {message && <p>{message}</p>}
+      {extra.map((text) => (
+        <p key={text} className="small muted">
+          {text}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 function Evidence({ events, total }) {
   const t0 = events[0]?.t ?? 0
-  const detail = (e) => e.filePath || e.message || (e.port != null ? `port ${e.port}` : '')
   return (
     <div className="stack">
       <DataTable
         scroll
         label="Evidence events"
         columns={[
-          { id: 'offset', label: 'Offset' },
           { id: 'time', label: 'Time (UTC)' },
-          { id: 'user', label: 'User' },
-          { id: 'ip', label: 'Client IP' },
+          { id: 'who', label: 'User and IP' },
           { id: 'type', label: 'Type' },
           { id: 'detail', label: 'Detail' }
         ]}
         rows={events.map((e) => ({
           id: e.id,
           cells: [
-            <span key="o" className="muted nowrap">
-              {fmtOffset(e.t - t0)}
-            </span>,
-            <span key="t" className="nowrap">
-              {fmtStamp(e.t)}
-            </span>,
-            <Entity key="u" value={e.user} />,
-            <Entity key="i" value={e.ip} />,
+            <div key="t" className="nowrap">
+              <p>{fmtStamp(e.t)}</p>
+              <p className="small muted">{fmtOffset(e.t - t0)}</p>
+            </div>,
+            <div key="w" className="nowrap">
+              <p>
+                <Entity value={e.user} />
+              </p>
+              <p>
+                <Entity value={e.ip} />
+              </p>
+            </div>,
             <Badge key="y">{e.type}</Badge>,
-            <span key="d" className="muted truncate clip block" title={detail(e)}>
-              {detail(e)}
-            </span>
+            <EventDetail key="d" event={e} />
           ]
         }))}
       />

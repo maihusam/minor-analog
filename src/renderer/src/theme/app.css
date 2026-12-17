@@ -370,8 +370,10 @@ code {
 .wrap-cell {
   white-space: normal;
 }
-.clip {
-  max-width: 280px;
+/* evidence: the detail is always shown in full, wrapping where it must */
+.evidence-detail {
+  min-width: 150px;
+  overflow-wrap: anywhere;
 }
 
 /* hero and empty states */
@@ -743,21 +745,24 @@ code {
 }
 .drawer {
   position: fixed;
-  top: 0;
+  top: 56px; /* below the top bar, which stays in front */
   right: 0;
   bottom: 0;
   z-index: 21;
   width: min(640px, 92vw);
-  overflow-y: auto;
   border-left: 1px solid var(--line);
   background: var(--bg);
   box-shadow: -24px 0 48px -24px rgba(0, 0, 0, 0.4);
+}
+.drawer-body {
+  height: 100%;
+  overflow-y: auto;
 }
 .drawer .detail-head {
   padding-right: 64px;
 }
 .drawer .drawer-close {
-  position: fixed;
+  position: absolute;
   top: 16px;
   right: 24px;
   z-index: 22;

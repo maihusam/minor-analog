@@ -112,7 +112,9 @@ export default function TimelinePage() {
                 aria-label="Close details"
                 onClick={() => setSelected(null)}
               />
-              <AlertDetail key={selected} alertId={selected} />
+              <div className="drawer-body">
+                <AlertDetail key={selected} alertId={selected} />
+              </div>
             </motion.aside>
           </>
         )}
