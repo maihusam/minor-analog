@@ -9,6 +9,7 @@ import { Badge, Button, Card, DataTable, Dialog, Notice } from '../components/ui
 import CountUp from '../reactbits/CountUp/CountUp.jsx'
 import DotGrid from '../reactbits/DotGrid/DotGrid.jsx'
 import StatusMark from '../reactbits/StatusMark/StatusMark.jsx'
+import { EmptyHome } from './Overview.jsx'
 import { useColors } from '../theme/useColors.js'
 import { fmtNum, fmtSpan } from '../lib/format.js'
 
@@ -248,10 +249,22 @@ function FileFormat() {
 }
 
 export default function ImportPage() {
-  const { run, startImport, resetRun, canSample } = useApp()
+  const { imports, firstRun, run, startImport, resetRun, canSample } = useApp()
   const busy = run.phase === 'running'
   const waiting = run.phase === 'idle' || run.phase === 'error'
   const { dot, accent } = useColors()
+
+  if (imports === null) return null
+  if (firstRun) {
+    return (
+      <>
+        <EmptyHome />
+        <div className="sheet page">
+          <FileFormat />
+        </div>
+      </>
+    )
+  }
 
   const title =
     run.phase === 'done' ? 'Analysis complete' : busy ? 'Reading your logs…' : 'Import logs'

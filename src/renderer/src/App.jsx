@@ -19,12 +19,12 @@ import Alerts from './pages/Alerts.jsx'
 import CasesPage from './pages/CasesPage.jsx'
 import ImportPage from './pages/ImportPage.jsx'
 
-// these screens let the 3D stage show through
+// these screens, and every screen on the first run, let the 3D stage show through
 const OPEN = ['', 'alerts']
 
 export default function App() {
   const nav = useNavigate()
-  const { startImport, run } = useApp()
+  const { startImport, run, firstRun } = useApp()
   const { resolvedTheme } = useTheme()
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
@@ -80,8 +80,8 @@ export default function App() {
         <TopBar onPalette={() => setPalette(true)} onHelp={() => setHelp(true)} />
         <main className="main" id="main" ref={main}>
           <motion.div
-            key={screen}
-            className={OPEN.includes(screen) ? 'route' : 'route route--solid'}
+            key={firstRun ? 'first-run' : screen}
+            className={firstRun || OPEN.includes(screen) ? 'route' : 'route route--solid'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3, ease: EASE }}

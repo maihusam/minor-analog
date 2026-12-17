@@ -11,7 +11,7 @@ import { hovered } from './hovered.js'
 const NONE = []
 
 export function StageCanvas({ scroller }) {
-  const { activeId, alerts } = useApp()
+  const { activeId, alerts, firstRun } = useApp()
   const { pathname } = useLocation()
   const { resolvedTheme } = useTheme()
   const still = useReducedMotion()
@@ -71,7 +71,13 @@ export function StageCanvas({ scroller }) {
 
   const [, screen, id] = pathname.split('/')
   const name =
-    screen === '' ? 'horizon' : screen !== 'alerts' ? 'none' : activeId ? 'side' : 'horizon'
+    firstRun || screen === ''
+      ? 'horizon'
+      : screen !== 'alerts'
+        ? 'none'
+        : activeId
+          ? 'side'
+          : 'horizon'
   // the Earth is shown only when the log names places the app knows
   const globe = !!known?.places.length
   const pick = screen === 'alerts' ? Number(id) || null : hover

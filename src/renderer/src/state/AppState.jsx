@@ -202,6 +202,8 @@ export function AppStateProvider({ children }) {
     () => ({
       imports,
       activeId,
+      // nothing has been analysed yet: every screen shows the same welcome
+      firstRun: imports?.length === 0 && run.phase !== 'running',
       active: imports?.find((i) => i.id === activeId) ?? null,
       summary,
       alerts,
