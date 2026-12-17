@@ -11,6 +11,7 @@ import { useApp } from '../state/AppState.jsx'
 import { Timeline } from '../charts/Timeline.jsx'
 import { Rise } from '../components/motion.jsx'
 import { Badge, Button, Card, DataTable, Segment } from '../components/ui.jsx'
+import { FileFormat } from '../components/FileFormat.jsx'
 import { SeverityBadge } from '../components/common.jsx'
 import { hovered } from '../stage/hovered.js'
 import { fmtDay, fmtNum, fmtStampShort, plural, SEV } from '../lib/format.js'
@@ -31,6 +32,7 @@ export function EmptyHome() {
             Choose a CSV file
           </Button>
           {canSample && <Button onClick={() => startImport('sample')}>Use the sample</Button>}
+          <FileFormat />
         </div>
         <p className="small muted">You can also drop a file anywhere in this window.</p>
       </div>

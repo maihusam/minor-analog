@@ -238,7 +238,7 @@ export function openDb(path) {
         `(SELECT COUNT(*) FROM alerts a WHERE a.import_id = i.id AND ${where})`
       return plainAll(
         q(
-          `SELECT i.id, i.filename, i.imported_at, i.row_count, i.rejected_count,
+          `SELECT i.id, i.filename, i.imported_at, i.row_count, i.rejected_count, i.skipped_rules,
                   ${alerts('1')} AS alert_count,
                   ${alerts("a.severity = 'critical'")} AS critical,
                   ${alerts("a.severity = 'high'")} AS high,
@@ -255,6 +255,7 @@ export function openDb(path) {
         importedAt: r.imported_at,
         rowCount: r.row_count,
         rejectedCount: r.rejected_count,
+        skippedRules: JSON.parse(r.skipped_rules || '[]'),
         alertCount: r.alert_count,
         criticalCount: r.critical,
         bySeverity: { critical: r.critical, high: r.high, medium: r.medium, low: r.low },

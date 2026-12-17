@@ -108,9 +108,6 @@
   gap: 24px;
   padding: 24px;
 }
-.page--narrow {
-  max-width: 1024px;
-}
 .stack {
   display: flex;
   flex-direction: column;
@@ -185,9 +182,6 @@
 @media (min-width: 1280px) {
   .grid--five {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .grid--four {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .grid--half {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -309,11 +303,6 @@ code {
 .card-foot {
   margin-top: 14px;
 }
-.stat-value {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.25;
-}
 .page-title {
   font-size: 28px;
   font-weight: 700;
@@ -396,11 +385,6 @@ code {
   border-radius: 0;
   min-height: 100%;
   justify-content: center;
-}
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
 }
 .hero-title {
   font-size: 22px;
@@ -839,21 +823,6 @@ code {
   z-index: 22;
 }
 
-/* import */
-.fold {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-.fold-body {
-  overflow: hidden;
-  padding-top: 0;
-}
-
 /* loading placeholders */
 .shimmer {
   flex: none;
@@ -943,6 +912,103 @@ code {
 .case-tile:hover,
 .case-tile[data-open] {
   border-color: var(--accent);
+}
+/* the first tile: all of it is the Add button, with two small extras on top */
+.add-tile {
+  position: relative;
+  min-height: 248px;
+}
+.add-case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 16px 44px;
+  border: 1.5px dashed var(--c-border-emphasized);
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.add-case:hover {
+  border-color: var(--fg);
+  background: var(--panel);
+}
+.add-title {
+  font-size: 16px;
+  font-weight: 620;
+}
+.add-plus {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 8px 20px -8px rgba(0, 0, 0, 0.18);
+  transition:
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.add-plus svg {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.add-case:is(:hover, :focus-visible) .add-plus {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  transform: translateY(-2px);
+}
+.add-case:is(:hover, :focus-visible) .add-plus svg {
+  transform: rotate(90deg);
+}
+.add-case:active .add-plus {
+  transform: scale(0.94);
+}
+.add-info {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.add-sample {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.case-progress {
+  margin: auto 0 0;
+}
+.dialog-lede {
+  margin-bottom: 12px;
+}
+.need {
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--muted);
+  font-size: 12px;
+}
+.need--required {
+  background: var(--fg);
+  color: var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-plus,
+  .add-plus svg {
+    transition: none;
+  }
 }
 .case-tile-head {
   display: flex;

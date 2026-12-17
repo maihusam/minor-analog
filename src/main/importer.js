@@ -17,7 +17,7 @@ export async function runImport({ db, filePath, text, filename }, emit = () => {
   if (text == null) {
     if (extname(filePath).toLowerCase() !== '.csv')
       throw new UserError('Only .csv files are supported.')
-    emit({ stage: 'reading' })
+    emit({ stage: 'reading', filename: name })
     try {
       text = await readFile(filePath, 'utf8')
     } catch {

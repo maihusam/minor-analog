@@ -23,8 +23,8 @@ const GROUPS = [
     title: 'Works everywhere',
     rows: [
       { Icon: Search, what: 'Search for anything', keys: [MOD, 'K'] },
-      { Icon: FileUp, what: 'Import a log file', keys: [MOD, 'O'] },
-      { Icon: LayoutGrid, what: 'Jump to a page, top to bottom', keys: [MOD, '1 to 5'] },
+      { Icon: FileUp, what: 'Add a case from a log file', keys: [MOD, 'O'] },
+      { Icon: LayoutGrid, what: 'Jump to a page', keys: [MOD, '1 to 4'] },
       { Icon: Keyboard, what: 'Show this help', keys: ['?'] }
     ]
   },

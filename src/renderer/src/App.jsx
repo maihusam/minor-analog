@@ -17,7 +17,6 @@ import Overview from './pages/Overview.jsx'
 import TimelinePage from './pages/TimelinePage.jsx'
 import Alerts from './pages/Alerts.jsx'
 import CasesPage from './pages/CasesPage.jsx'
-import ImportPage from './pages/ImportPage.jsx'
 
 // these screens, and every screen on the first run, let the 3D stage show through
 const OPEN = ['', 'alerts']
@@ -66,9 +65,9 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [nav, startImport])
 
-  // show progress once an import is under way, not while the file is being picked
+  // a new case is built on the Cases screen, once a file has really been picked
   useEffect(() => {
-    if (run.phase === 'running') nav('/import')
+    if (run.phase === 'running') nav('/cases')
   }, [run.phase, nav])
 
   const closePalette = useCallback(() => setPalette(false), [])
@@ -91,7 +90,6 @@ export default function App() {
               <Route path="/timeline" element={<TimelinePage />} />
               <Route path="/alerts/:id?" element={<Alerts />} />
               <Route path="/cases" element={<CasesPage />} />
-              <Route path="/import" element={<ImportPage />} />
               <Route path="*" element={<Overview />} />
             </Routes>
           </motion.div>

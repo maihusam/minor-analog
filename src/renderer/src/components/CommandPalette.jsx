@@ -42,8 +42,9 @@ export function CommandPalette({ open, onClose }) {
       {
         group: 'Actions',
         id: 'import',
-        label: 'Import a log file…',
+        label: 'Add a case…',
         Icon: FileUp,
+        keywords: 'import log file csv new open',
         hint: 'Ctrl O',
         run: go(() => startImport('dialog'))
       },

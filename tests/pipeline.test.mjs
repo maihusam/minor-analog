@@ -323,6 +323,7 @@ test('each case in the list carries its own breakdown', async () => {
   const sum = Object.values(item.bySeverity).reduce((a, b) => a + b, 0)
   assert.equal(sum, summary.totalAlerts)
   assert.equal(item.resolvedCount, 0)
+  assert.deepEqual(item.skippedRules, summary.skippedRules)
   assert.deepEqual([item.firstT, item.lastT], [summary.firstT, summary.lastT])
   db.updateAlert(db.listAlerts({ importId }).rows[0].id, { status: 'resolved' })
   assert.equal(db.listImports()[0].resolvedCount, 1)

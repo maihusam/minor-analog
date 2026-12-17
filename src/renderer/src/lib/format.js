@@ -27,17 +27,6 @@ export function fmtRange(a, b) {
   return `${fmtDay(a)} ${fmtClock(a)} → ${fmtDay(b) === fmtDay(a) ? '' : fmtDay(b) + ' '}${fmtClock(b)}`
 }
 
-export function fmtSpan(ms) {
-  if (ms < 1000) return `${Math.round(ms)} ms`
-  const s = ms / 1000
-  if (s < 60) return `${s.toFixed(s < 10 ? 1 : 0)} s`
-  const m = Math.floor(s / 60)
-  if (m < 60) return `${m} min`
-  const h = Math.floor(m / 60)
-  if (h < 48) return `${h} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim()
-  return `${Math.round(h / 24)} days`
-}
-
 export function fmtOffset(ms) {
   if (ms <= 0) return '+0:00'
   const s = Math.round(ms / 1000)

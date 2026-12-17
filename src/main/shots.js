@@ -116,7 +116,6 @@ export async function runShots(win, db) {
     for (const rule of ['R3', 'R7', 'R4', 'R8']) {
       await shot(`${theme}-3-alerts-${rule}`, `#/alerts/${byRule(rule).id}`, 900)
     }
-    await shot(`${theme}-4-import`, '#/import')
     await shot(
       `${theme}-5-palette`,
       '#/',
@@ -129,14 +128,14 @@ export async function runShots(win, db) {
     await sleep(500)
     await shot(`${theme}-6-cases`, '#/cases')
     await shot(
-      `${theme}-7-import-done`,
-      '#/import',
+      `${theme}-7-case-added`,
+      '#/cases',
       600,
-      `Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('Use the sample dataset'))?.click()`
+      `Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('Use the sample'))?.click()`
     )
     await sleep(2500)
     const img = await win.webContents.capturePage()
-    writeFileSync(join(out, `${theme}-7-import-done.png`), img.toPNG())
+    writeFileSync(join(out, `${theme}-7-case-added.png`), img.toPNG())
   }
 
   server.close()
