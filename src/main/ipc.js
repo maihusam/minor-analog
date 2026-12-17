@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
-import { MIN_STAGE_MS } from './config.js'
+import { STAGE_MS } from './config.js'
 import { runImport, UserError } from './importer.js'
 import { explainAlerts, generateExplanation, getOllamaStatus } from './llm.js'
 import { buildReportHtml } from './report.js'
@@ -65,17 +65,20 @@ export function registerIpc({ db, getWindow }) {
     if (importing) throw new UserError('An import is already running.')
     importing = true
     let shownAt = 0
+    let least = 0 // how long the stage on screen has to stay there
     const showStage = async (p) => {
-      const left = shownAt + MIN_STAGE_MS - Date.now()
+      if (!p.stage) return send('import:stage', p) // news about the current stage
+      const left = shownAt + least - Date.now()
       if (left > 0) await sleep(left)
       shownAt = Date.now()
+      least = STAGE_MS[p.stage]
       send('import:stage', p)
       await sleep(50) // let the window draw it before a heavy step blocks this process
     }
     try {
       const result = await runImport({ db, filePath }, showStage)
       await showStage({ stage: 'done' })
-      await sleep(500) // long enough to see the last step ticked
+      await sleep(STAGE_MS.done) // long enough to see the result
       startExplain(result.importId, db.pendingExplainIds(result.importId))
       return result
     } finally {

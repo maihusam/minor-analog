@@ -999,12 +999,6 @@ code {
   transform: translateX(-50%);
   white-space: nowrap;
 }
-.case-progress {
-  margin: auto 0 0;
-}
-.case-progress span {
-  transition-duration: 1.1s;
-}
 .dialog-lede {
   margin-bottom: 12px;
 }

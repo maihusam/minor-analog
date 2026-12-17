@@ -112,16 +112,17 @@ export function AppStateProvider({ children }) {
   useEffect(() => {
     let lastRefresh = 0
     // the first stage means a file was really chosen: only now does the screen change
-    const offStage = api.onImportStage(({ stage, filename }) =>
+    const offStage = api.onImportStage(({ stage, ...news }) =>
       setRun((r) => {
+        if (!stage) return { ...r, ...news }
         const from = stage === 'reading' ? IDLE : r
         const stageTimes = { ...from.stageTimes, [stage]: Date.now() }
         return {
           ...from,
+          ...news,
           phase: 'running',
           stage,
-          stageTimes,
-          filename: filename ?? from.filename
+          stageTimes
         }
       })
     )

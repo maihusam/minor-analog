@@ -24,7 +24,7 @@ const OPEN = ['', 'alerts']
 
 export default function App() {
   const nav = useNavigate()
-  const { startImport, run, firstRun } = useApp()
+  const { startImport, run, imports, firstRun } = useApp()
   const { resolvedTheme } = useTheme()
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
@@ -66,10 +66,15 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [nav, startImport])
 
-  // a new case is built on the Cases screen, once a file has really been picked
+  // a new case is built on the Cases screen, once a file has really been picked. After
+  // that people may look around, unless it is the first case: the rest is still empty.
+  const building = useRef(false)
+  const first = !imports?.length
   useEffect(() => {
-    if (run.phase === 'running') nav('/cases')
-  }, [run.phase, nav])
+    const running = run.phase === 'running'
+    if (running && (first || !building.current)) nav('/cases')
+    building.current = running
+  }, [run.phase, first, nav])
 
   const closePalette = useCallback(() => setPalette(false), [])
 

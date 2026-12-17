@@ -4,6 +4,7 @@ import http from 'node:http'
 import { locate } from '../src/main/places.js'
 import { openDb } from '../src/main/db.js'
 import { runImport } from '../src/main/importer.js'
+import { sampleLines } from '../src/main/preview.js'
 import {
   cleanLlmText,
   explainAlerts,
@@ -346,4 +347,25 @@ test('a place is found by city, country or both, and never guessed', () => {
   assert.ok(locate('Japan')[0] > 30)
   for (const text of ['Unknown', '', 'Nowhereville, IN', 'office 3'])
     assert.equal(locate(text), null)
+})
+
+test('the import reports real lines and findings while it runs', async () => {
+  const db = openDb(':memory:')
+  const news = []
+  const res = await runImport({ db, text: csv, filename: 'logs.csv' }, (p) => news.push(p))
+  const sample = news.find((p) => p.sample).sample
+  const fileLines = new Set(csv.split(/\r?\n/).slice(1))
+  assert.ok(sample.length > 20)
+  assert.ok(sample.every((l) => [...fileLines].some((f) => f.startsWith(l.slice(0, 60)))))
+  const { found } = news.find((p) => p.found)
+  assert.equal(found.alerts, res.alertCount)
+  assert.equal(found.lines.length, Math.min(9, res.alertCount))
+  assert.equal(found.lines[0].severity, 'critical')
+})
+
+test('sample lines cope with tiny and broken files', () => {
+  assert.deepEqual(sampleLines('only a heading'), [])
+  assert.deepEqual(sampleLines('a,b\n1,2'), ['1,2'])
+  const endless = sampleLines(`a,b\n${'x\u0000'.repeat(50000)}`)
+  assert.ok(endless.every((l) => l.length <= 220))
 })

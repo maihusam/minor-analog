@@ -12,9 +12,9 @@ export const MAX_REJECTED_STORED = 5000
 // A user or file needs this many other events before an alert is compared with them
 export const MIN_USUAL_EVENTS = 20
 
-// Each step of adding a case stays on screen at least this long, so the progress can
-// be followed on small files. Steps that take longer by themselves are not delayed.
-export const MIN_STAGE_MS = 1100
+// Each step of adding a case stays on screen at least this long, so the animation can be
+// followed on small files. Steps that take longer by themselves are not delayed.
+export const STAGE_MS = { reading: 1600, parsing: 2400, detecting: 2600, saving: 1600, done: 2000 }
 
 // Windows are in minutes. R4/R7/R8 have their own meaning, see docs/03_RULES_SPEC.md
 export const THRESHOLDS = {

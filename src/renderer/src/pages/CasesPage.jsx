@@ -9,9 +9,9 @@ import { RULE_META } from '@shared/ruleMeta.js'
 import { useApp } from '../state/AppState.jsx'
 import { PageHeader } from '../components/common.jsx'
 import { Badge, Button, Dialog, Hint, Segment } from '../components/ui.jsx'
+import { CaseScan } from '../components/CaseScan.jsx'
 import { FileFormat } from '../components/FileFormat.jsx'
 import { RejectedRows } from '../components/RejectedRows.jsx'
-import StatusMark from '../reactbits/StatusMark/StatusMark.jsx'
 import HoldButton from '../reactbits/HoldButton/HoldButton.jsx'
 import { EASE } from '../lib/ease.js'
 import { fmtImported, fmtNum, fmtRange, plural, SEV } from '../lib/format.js'
@@ -29,51 +29,9 @@ const ORDER = {
   name: (a, b) => a.filename.localeCompare(b.filename) || b.id - a.id
 }
 
-const STAGES = [
-  { key: 'reading', label: 'Reading the file' },
-  { key: 'parsing', label: 'Checking every row' },
-  { key: 'detecting', label: 'Running the eight rules' },
-  { key: 'saving', label: 'Saving the case' }
-]
-
-/** The first tile. It adds a case, and shows the progress while one is being made. */
+/** The first tile. It adds a case. */
 function NewCase() {
-  const { run, startImport, canSample } = useApp()
-
-  if (run.phase === 'running') {
-    const found = STAGES.findIndex((s) => s.key === run.stage)
-    const at = found < 0 ? STAGES.length : found
-    return (
-      <motion.article
-        key="progress"
-        className="case-tile"
-        data-open
-        aria-live="polite"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-      >
-        <div className="case-tile-head">
-          <FileText size={18} />
-          <h2 className="case-title">{run.filename}</h2>
-        </div>
-        <div className="stack stack--tight">
-          {STAGES.map((s, i) => (
-            <StatusMark
-              key={s.key}
-              status={i < at ? 'done' : i === at ? 'running' : 'pending'}
-              label={s.label}
-              strike={false}
-              color="var(--fg)"
-              doneColor="var(--green)"
-            />
-          ))}
-        </div>
-        <div className="progress case-progress" aria-hidden="true">
-          <span style={{ transform: `scaleX(${(at + 0.5) / (STAGES.length + 0.5)})` }} />
-        </div>
-      </motion.article>
-    )
-  }
+  const { startImport, canSample } = useApp()
 
   return (
     <motion.div key="add" className="add-tile" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -227,7 +185,8 @@ export default function CasesPage() {
   }, [adding])
 
   if (imports === null) return null
-  if (!imports.length && !adding) return <EmptyHome />
+  if (adding) return <CaseScan />
+  if (!imports.length) return <EmptyHome />
 
   const q = search.trim().toLowerCase()
   const shown = imports.filter((i) => i.filename.toLowerCase().includes(q)).sort(ORDER[sort])
@@ -236,28 +195,22 @@ export default function CasesPage() {
     <div className="page">
       <PageHeader
         title="Cases"
-        description={
-          imports.length
-            ? `${plural(imports.length, 'case')} on this computer`
-            : 'Adding your first case'
-        }
+        description={`${plural(imports.length, 'case')} on this computer`}
       />
 
-      {imports.length > 0 && (
-        <div className="row wrap spread">
-          <div className="case-search">
-            <Input
-              size="small"
-              aria-label="Search cases"
-              placeholder="Search by file name"
-              value={search}
-              onChange={setSearch}
-              leadingIcon={RiSearchLine}
-            />
-          </div>
-          <Segment label="Sort cases" items={SORTS} value={sort} onChange={setSort} />
+      <div className="row wrap spread">
+        <div className="case-search">
+          <Input
+            size="small"
+            aria-label="Search cases"
+            placeholder="Search by file name"
+            value={search}
+            onChange={setSearch}
+            leadingIcon={RiSearchLine}
+          />
         </div>
-      )}
+        <Segment label="Sort cases" items={SORTS} value={sort} onChange={setSort} />
+      </div>
 
       <div className="case-cards">
         <NewCase />
