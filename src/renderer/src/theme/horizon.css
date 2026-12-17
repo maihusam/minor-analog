@@ -687,3 +687,125 @@ button.figure:disabled {
   white-space: nowrap;
   translate: -50% 0;
 }
+
+/* short messages, in the opposite colours of the page */
+.pills {
+  position: fixed;
+  z-index: 130;
+  right: 0;
+  bottom: 24px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+/* above the steps while a case is being made */
+body:has(.case-scan) .pills {
+  bottom: 84px;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(660px, calc(100vw - 48px));
+  min-height: 44px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 22px;
+  background: var(--fg);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 22%);
+  color: var(--bg);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.pill-icon {
+  flex: none;
+  fill: var(--bg);
+  stroke: var(--fg);
+}
+.pill-text {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+.pill-text b {
+  flex: none;
+  font-weight: 620;
+}
+.pill-text span {
+  overflow: hidden;
+  color: color-mix(in srgb, var(--bg) 70%, var(--fg));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the reason of an error is never cut */
+.pill[data-type='error'] .pill-text span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* the severity red of the other theme, which is made for this background */
+.pill[data-type='error'] .pill-icon {
+  fill: #ff5260;
+}
+.dark .pill[data-type='error'] .pill-icon {
+  fill: #d81f2d;
+}
+.pill button {
+  flex: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pill .pill-action {
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+  font-weight: 620;
+}
+.pill .pill-action:hover {
+  background: color-mix(in srgb, var(--bg) 28%, transparent);
+}
+.pill .pill-close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+}
+.pill .pill-close:hover {
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+}
+.pill button:focus-visible {
+  outline: 2px solid var(--bg);
+  outline-offset: 1px;
+}
+.pill-close svg:first-child {
+  position: absolute;
+  inset: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 1;
+  stroke-width: 1.6;
+  opacity: 0.6;
+  transform: rotate(-90deg);
+  animation: pill-time linear both;
+}
+.pills[data-paused] .pill-close svg {
+  animation-play-state: paused;
+}
+@keyframes pill-time {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill-close svg:first-child {
+    display: none;
+  }
+}

@@ -46,8 +46,7 @@ export function AppStateProvider({ children }) {
       type: TOAST_TYPE[t.tone] || 'info',
       action: t.action,
       group: t.group,
-      duration: t.duration ?? 5200,
-      closable: true
+      duration: t.tone === 'error' ? 9000 : 6000
     })
   }, [])
 

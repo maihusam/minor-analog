@@ -11,7 +11,7 @@ export async function exportReport(importId, toast) {
     if (!res) return
     toast({
       title: 'Report saved',
-      body: res.path,
+      body: res.path.length > 50 ? `…${res.path.slice(-49)}` : res.path, // the name is at the end
       tone: 'ok',
       action: { label: 'Show in folder', onClick: () => api.reveal(res.path) }
     })
