@@ -105,11 +105,28 @@ export function Notice({ tone = 'blue', icon: Icon, title, children, action }) {
   )
 }
 
-/** Board UI modal. Escape, outside click and focus trapping come with it. */
-export function Dialog({ open, onClose, title, footer, size = 'md', children }) {
+/**
+ * Board UI modal. Escape, outside click and focus trapping come with it.
+ * `roomy` is for windows people read: a larger title and more space around it.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  footer,
+  size = 'md',
+  roomy,
+  children
+}) {
   return (
-    <Modal isOpen={open} onOpenChange={(next) => !next && onClose()} size={size}>
-      <ModalHeader title={title} />
+    <Modal
+      isOpen={open}
+      onOpenChange={(next) => !next && onClose()}
+      size={size}
+      className={roomy ? 'dialog-roomy' : undefined}
+    >
+      <ModalHeader title={title} description={description} />
       <ModalBody>{children}</ModalBody>
       {footer && <ModalFooter>{footer}</ModalFooter>}
     </Modal>

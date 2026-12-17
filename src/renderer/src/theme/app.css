@@ -997,15 +997,57 @@ code {
 .dialog-lede {
   margin-bottom: 12px;
 }
-.need {
-  padding: 2px 8px;
-  border-radius: 7px;
-  background: var(--muted);
-  font-size: 12px;
+.dialog-roomy {
+  gap: 14px;
+  padding: 22px 10px;
+  background: var(--panel);
 }
-.need--required {
-  background: var(--fg);
-  color: var(--bg);
+.dialog-roomy h2 {
+  padding: 0 0 2px;
+  font-size: 22px;
+  font-weight: 660;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+/* what the file needs */
+.needs-title {
+  margin: 4px 0 10px;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 640;
+}
+.needs-cards,
+.needs-list {
+  margin: 0;
+  padding: 0;
+  color: var(--fg);
+  list-style: none;
+}
+.needs-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.needs-cards li {
+  display: flex;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--fg) 5%, var(--panel));
+}
+.needs-cards svg {
+  flex: none;
+  margin-top: 1px;
+}
+.needs-list li {
+  display: grid;
+  grid-template-columns: 32px 150px 1fr;
+  align-items: center;
+  padding: 10px 0;
+}
+.needs-list li + li {
+  border-top: 1px solid var(--line);
 }
 @media (prefers-reduced-motion: reduce) {
   .add-plus,
