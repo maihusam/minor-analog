@@ -37,7 +37,9 @@ function createWindow() {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    // screenshots are taken straight away, so they skip the opening
+    const query = process.env.ANALOG_SHOTS ? { still: '1' } : {}
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'), { query })
   }
   return mainWindow
 }

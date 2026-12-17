@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import { Provider } from './theme/provider.jsx'
 import { AppStateProvider } from './state/AppState.jsx'
+import { Opening } from './components/Opening.jsx'
 import App from './App.jsx'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -10,7 +11,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <Provider>
       <HashRouter>
         <AppStateProvider>
-          <App />
+          <Opening>
+            <App />
+          </Opening>
         </AppStateProvider>
       </HashRouter>
     </Provider>

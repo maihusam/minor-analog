@@ -93,7 +93,9 @@ export function CommandPalette({ open, onClose }) {
         label: resolvedTheme === 'light' ? 'Switch to dark theme' : 'Switch to light theme',
         Icon: Moon,
         keywords: 'dark light mode appearance',
-        run: go(() => setTheme(resolvedTheme === 'light' ? 'dark' : 'light'))
+        // Switching the theme stops all transitions. Done while this window is closing, its
+        // closing never ends and an invisible layer blocks the app, so it waits for that.
+        run: go(() => setTimeout(() => setTheme(resolvedTheme === 'light' ? 'dark' : 'light'), 260))
       },
       ...alerts.map((a) => ({
         group: 'Alerts',
