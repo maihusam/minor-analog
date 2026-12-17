@@ -11,12 +11,12 @@ import { Input } from '@/components/base/input/input'
 import { Kbd } from '@/components/base/kbd/kbd'
 import { AlertDetail } from './AlertDetail.jsx'
 import { EmptyHome } from './Overview.jsx'
-import { fmtNum, fmtStampShort, SEV, STATUS_LABEL } from '../lib/format.js'
+import { fmtNum, fmtStampShort, SEV } from '../lib/format.js'
 
 const SEVS = ['critical', 'high', 'medium', 'low']
 
 export default function Alerts() {
-  const { imports, activeId, alerts, summary, updateAlert, toast } = useApp()
+  const { imports, activeId, alerts, summary, changeStatus } = useApp()
   const { id } = useParams()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -87,30 +87,18 @@ export default function Alerts() {
   }, [selectedId, shown])
 
   // resolving moves on to the next open alert, and can be taken back
-  const changeStatus = useCallback(
+  const setAlertStatus = useCallback(
     (alertId, next) => {
       const alert = alerts.find((a) => a.id === alertId)
       if (!alert || alert.status === next) return
       const query = params.toString() ? '?' + params : ''
-      updateAlert(alertId, { status: next })
-      if (next !== 'resolved') return
+      changeStatus(alert, next, () => nav(`/alerts/${alertId}${query}`))
+      if (next !== 'resolved' || status !== 'open') return
       const i = shown.findIndex((a) => a.id === alertId)
-      const following = status === 'open' ? shown[i + 1] || shown[i - 1] : null
+      const following = shown[i + 1] || shown[i - 1]
       if (following) nav(`/alerts/${following.id}${query}`)
-      toast({
-        title: `Marked ${STATUS_LABEL[next].toLowerCase()}`,
-        body: alert.title,
-        tone: 'ok',
-        action: {
-          label: 'Undo',
-          onClick: () => {
-            updateAlert(alertId, { status: alert.status })
-            nav(`/alerts/${alertId}${query}`)
-          }
-        }
-      })
     },
-    [alerts, shown, status, params, updateAlert, nav, toast]
+    [alerts, shown, status, params, changeStatus, nav]
   )
 
   // J/K and arrows move, 1/2/3 set the status, / searches
@@ -136,12 +124,12 @@ export default function Alerts() {
         e.preventDefault()
         nav(`/alerts/${shown[i - 1].id}${params.toString() ? '?' + params : ''}`)
       } else if (['1', '2', '3'].includes(e.key) && selectedId) {
-        changeStatus(selectedId, ['new', 'investigating', 'resolved'][Number(e.key) - 1])
+        setAlertStatus(selectedId, ['new', 'investigating', 'resolved'][Number(e.key) - 1])
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [shown, selectedId, nav, params, changeStatus])
+  }, [shown, selectedId, nav, params, setAlertStatus])
 
   if (imports === null) return null
   if (!imports.length) return <EmptyHome />
@@ -279,7 +267,7 @@ export default function Alerts() {
           <AlertDetail
             key={selectedId}
             alertId={selectedId}
-            onStatus={(next) => changeStatus(selectedId, next)}
+            onStatus={(next) => setAlertStatus(selectedId, next)}
           />
         ) : (
           <div className="empty">

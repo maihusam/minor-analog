@@ -706,6 +706,74 @@ code {
   font-size: 20px;
   font-weight: 600;
 }
+/* status: the steps show where the alert is, the buttons move it */
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 6px;
+}
+.status-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.step + .step::before {
+  content: '';
+  width: 16px;
+  height: 2px;
+  margin: 0 2px 0 8px;
+  border-radius: 1px;
+  background: var(--c-border-emphasized);
+  transition: background 0.25s;
+}
+.step + .step[data-reached]::before {
+  background: var(--fg);
+}
+.step[aria-current] {
+  color: var(--fg);
+  font-weight: 620;
+}
+.step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--c-border-emphasized);
+  border-radius: 50%;
+  color: var(--bg);
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.step[data-reached] .step-dot {
+  border-color: var(--fg);
+}
+.step[data-reached]:not([aria-current]) .step-dot,
+.step[aria-current]:last-child .step-dot {
+  background: var(--fg);
+}
+.step[aria-current]:not(:last-child) .step-dot {
+  box-shadow: inset 0 0 0 2px var(--bg);
+  background: var(--fg);
+}
 .divider {
   height: 1px;
   margin: 14px 0;
@@ -760,6 +828,9 @@ code {
 }
 .drawer .detail-head {
   padding-right: 64px;
+}
+.drawer .status-bar {
+  margin-right: -40px; /* below the close button, so the full width is free */
 }
 .drawer .drawer-close {
   position: absolute;

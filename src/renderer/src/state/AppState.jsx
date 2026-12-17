@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the hook and its provider belong together */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api.js'
+import { STATUS_LABEL } from '../lib/format.js'
 import { toaster } from '../components/toaster.jsx'
 
 const Ctx = createContext(null)
@@ -44,6 +45,7 @@ export function AppStateProvider({ children }) {
       description: t.body,
       type: TOAST_TYPE[t.tone] || 'info',
       action: t.action,
+      group: t.group,
       duration: t.duration ?? 5200,
       closable: true
     })
@@ -190,12 +192,36 @@ export function AppStateProvider({ children }) {
           const s = await api.getSummary(activeRef.current)
           setSummary(s)
         }
+        return true
       } catch (err) {
         toast({ title: 'Could not save', body: err.message, tone: 'error' })
         refreshActive()
+        return false
       }
     },
     [refreshActive, toast]
+  )
+
+  // every status change is confirmed once it is saved, and can be taken back
+  const changeStatus = useCallback(
+    async (alert, next, onUndo) => {
+      if (alert.status === next) return
+      if (!(await updateAlert(alert.id, { status: next }))) return
+      toast({
+        title: `Status changed to ${STATUS_LABEL[next]}`,
+        body: alert.title,
+        tone: 'ok',
+        group: 'status', // only the newest change can be undone
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            updateAlert(alert.id, { status: alert.status })
+            onUndo?.()
+          }
+        }
+      })
+    },
+    [updateAlert, toast]
   )
 
   const value = useMemo(
@@ -219,6 +245,7 @@ export function AppStateProvider({ children }) {
       resetRun,
       removeImport,
       updateAlert,
+      changeStatus,
       toast
     }),
     [
@@ -238,6 +265,7 @@ export function AppStateProvider({ children }) {
       resetRun,
       removeImport,
       updateAlert,
+      changeStatus,
       toast
     ]
   )

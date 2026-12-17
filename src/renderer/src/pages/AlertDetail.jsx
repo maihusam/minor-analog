@@ -1,28 +1,74 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bot, FileText, Info, RotateCw } from 'lucide-react'
+import { Bot, Check as Tick, FileText, Info, RotateCw } from 'lucide-react'
 import { RULE_BY_ID } from '@shared/ruleMeta.js'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
 import { SeverityBadge, StatusBadge } from '../components/common.jsx'
-import {
-  Badge,
-  Button,
-  Card,
-  Check,
-  DataTable,
-  Notice,
-  Segment,
-  Spinner
-} from '../components/ui.jsx'
+import { Badge, Button, Card, Check, DataTable, Notice, Spinner } from '../components/ui.jsx'
 import { Rise, Skeleton } from '../components/motion.jsx'
 import { Textarea } from '@/components/base/textarea/textarea'
 import { fmtOffset, fmtRange, fmtStamp, fmtNum, ruleName, STATUS_LABEL } from '../lib/format.js'
 
-const STATUS_ITEMS = ['new', 'investigating', 'resolved'].map((value) => ({
-  value,
-  label: STATUS_LABEL[value]
-}))
+const STEPS = ['new', 'investigating', 'resolved']
+
+// what can be done from each status; the last one is the usual next step
+const ACTIONS = {
+  new: [
+    { to: 'resolved', label: 'Resolve' },
+    { to: 'investigating', label: 'Start investigating', main: true }
+  ],
+  investigating: [
+    { to: 'new', label: 'Back to new' },
+    { to: 'resolved', label: 'Mark resolved', main: true }
+  ],
+  resolved: [{ to: 'investigating', label: 'Reopen' }]
+}
+
+/** How far the alert has come, and buttons that say what they will do. */
+function StatusBar({ status, onChange }) {
+  const at = STEPS.indexOf(status)
+  // the buttons swap in place, so a double click must not press the next one too
+  const since = useRef(0)
+  useEffect(() => {
+    since.current = Date.now()
+  }, [status])
+
+  return (
+    <div className="status-bar">
+      <ol className="steps" aria-label="Status">
+        {STEPS.map((step, i) => {
+          const done = i < at || status === 'resolved'
+          return (
+            <li
+              key={step}
+              className="step"
+              data-reached={i <= at || undefined}
+              aria-current={i === at ? 'step' : undefined}
+            >
+              <span className="step-dot" aria-hidden="true">
+                {done && <Tick size={11} strokeWidth={3.5} />}
+              </span>
+              {STATUS_LABEL[step]}
+            </li>
+          )
+        })}
+      </ol>
+      <div className="status-actions">
+        {ACTIONS[status].map((action, i, all) => (
+          <Button
+            key={all.length - i}
+            size="sm"
+            variant={action.main ? 'primary' : 'secondary'}
+            onClick={() => Date.now() - since.current > 400 && onChange(action.to)}
+          >
+            {action.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /** A user or IP address: pressing it lists every alert that involves it. */
 function Entity({ value }) {
@@ -248,7 +294,7 @@ function Notes({ alertId, initial }) {
 
 /** Mount with `key={alertId}`, so nothing carries over from the previous alert. */
 export function AlertDetail({ alertId, onStatus }) {
-  const { alerts, updateAlert, explain } = useApp()
+  const { alerts, changeStatus, explain } = useApp()
   const nav = useNavigate()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
@@ -277,7 +323,7 @@ export function AlertDetail({ alertId, onStatus }) {
   const rule = RULE_BY_ID[alert.ruleId]
   // the shared list is updated first, so the keyboard shortcuts show up here too
   const status = alerts.find((a) => a.id === alert.id)?.status ?? alert.status
-  const setStatus = onStatus || ((next) => updateAlert(alert.id, { status: next }))
+  const setStatus = onStatus || ((next) => changeStatus({ ...alert, status }, next))
 
   return (
     <div className="detail">
@@ -289,20 +335,18 @@ export function AlertDetail({ alertId, onStatus }) {
           </span>
         </div>
         <h2 className="detail-title">{alert.title}</h2>
-        <div className="row wrap spread">
-          <div className="row wrap small muted">
-            <span>{fmtRange(alert.firstT, alert.lastT)} UTC</span>
-            {alert.subject && (
-              <span>
-                Subject: <Entity value={alert.subject} />
-              </span>
-            )}
+        <div className="row wrap small muted">
+          <span>{fmtRange(alert.firstT, alert.lastT)} UTC</span>
+          {alert.subject && (
             <span>
-              {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
+              Subject: <Entity value={alert.subject} />
             </span>
-          </div>
-          <Segment label="Status" items={STATUS_ITEMS} value={status} onChange={setStatus} />
+          )}
+          <span>
+            {fmtNum(alert.evidenceTotal)} {alert.evidenceTotal === 1 ? 'event' : 'events'}
+          </span>
         </div>
+        <StatusBar status={status} onChange={setStatus} />
       </header>
 
       <Rise>
