@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useTheme } from 'next-themes'
 import { FileDown, Keyboard, Moon, Search, Sun } from 'lucide-react'
 import { exportReport } from '../lib/actions.js'
+import { api } from '../lib/api.js'
 import { NAV } from '../lib/nav.js'
 import { useApp } from '../state/AppState.jsx'
 import { AiStatus } from './AiStatus.jsx'
@@ -19,17 +21,27 @@ function Tool({ label, icon: Icon, onClick }) {
   )
 }
 
+function useFullScreen() {
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    api.isFullScreen().then(setFull, () => {}) // the page may be reloaded in full screen
+    return api.onFullScreen(setFull)
+  }, [])
+  return full
+}
+
 /** The only bar in the app; it is also the window's title bar, so it can be dragged. */
 export function TopBar({ onPalette, onHelp }) {
   const { activeId, alerts, toast } = useApp()
   const { resolvedTheme, setTheme } = useTheme()
+  const full = useFullScreen()
   const dark = resolvedTheme === 'dark'
   const urgent = alerts.filter(
     (a) => a.status === 'new' && (a.severity === 'critical' || a.severity === 'high')
   ).length
 
   return (
-    <header className="topbar" data-mac={isMac ? '' : undefined}>
+    <header className="topbar" data-mac={isMac ? '' : undefined} data-full={full ? '' : undefined}>
       <span className="brand">Analog</span>
       <nav className="nav" aria-label="Main">
         {NAV.map((n) => (

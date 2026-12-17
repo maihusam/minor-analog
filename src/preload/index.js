@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('api', {
   exportReport: (importId) => call('report:export', { importId }),
   reveal: (path) => call('file:reveal', { path }),
   setTitleBarTheme: (dark) => call('window:theme', { dark }),
+  isFullScreen: () => call('window:is-fullscreen'),
+  onFullScreen: subscribe('window:fullscreen'),
   onImportStage: subscribe('import:stage'),
   onExplainProgress: subscribe('explain:progress'),
   onExplainDone: subscribe('explain:done')

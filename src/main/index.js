@@ -28,6 +28,10 @@ function createWindow() {
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
   mainWindow.on('closed', () => (mainWindow = null))
+  // the page cannot tell by itself that F11 was pressed
+  const tellFullScreen = (on) => mainWindow?.webContents.send('window:fullscreen', on)
+  mainWindow.on('enter-full-screen', () => tellFullScreen(true))
+  mainWindow.on('leave-full-screen', () => tellFullScreen(false))
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {

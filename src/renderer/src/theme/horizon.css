@@ -142,6 +142,11 @@ body {
 .topbar :is(a, button) {
   -webkit-app-region: no-drag;
 }
+/* full screen has no window buttons to make room for */
+.topbar[data-full] {
+  padding-right: 24px; /* the last icon has 8px of its own */
+  padding-left: 32px;
+}
 .brand {
   height: auto;
   padding: 0 24px 0 0;

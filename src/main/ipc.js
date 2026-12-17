@@ -15,9 +15,12 @@ const int = (v, name) => {
   return n
 }
 
-/** Window buttons drawn over the app's own top bar, in the colours of the theme. */
+/**
+ * Window buttons drawn over the app's own top bar. They have no background of their own,
+ * so whatever the app draws there, such as the shade behind a dialog, shows through.
+ */
 export const titleBar = (dark) => ({
-  color: dark ? '#0c0d0e' : '#f5f5f3',
+  color: '#00000000',
   symbolColor: dark ? '#f1f2f2' : '#141516',
   height: 55
 })
@@ -241,4 +244,6 @@ export function registerIpc({ db, getWindow }) {
     if (process.platform !== 'darwin') getWindow()?.setTitleBarOverlay(titleBar(dark))
     return true
   })
+
+  handle('window:is-fullscreen', () => !!getWindow()?.isFullScreen())
 }
