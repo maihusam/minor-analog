@@ -133,7 +133,7 @@ export async function runShots(win, db) {
       600,
       `Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('Use the sample'))?.click()`
     )
-    await sleep(2500)
+    await sleep(7000)
     const img = await win.webContents.capturePage()
     writeFileSync(join(out, `${theme}-7-case-added.png`), img.toPNG())
   }

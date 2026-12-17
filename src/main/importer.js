@@ -10,14 +10,14 @@ const tick = () => new Promise((resolve) => setImmediate(resolve))
 
 /**
  * Reads, parses, analyses and saves one CSV. `emit` receives stage names so the
- * UI can show progress; we yield between stages so those messages get out.
+ * UI can show progress; we yield between stages so those messages get out. It may return a promise to pace them.
  */
 export async function runImport({ db, filePath, text, filename }, emit = () => {}) {
   const name = filename || (filePath ? basename(filePath) : 'import.csv')
   if (text == null) {
     if (extname(filePath).toLowerCase() !== '.csv')
       throw new UserError('Only .csv files are supported.')
-    emit({ stage: 'reading', filename: name })
+    await emit({ stage: 'reading', filename: name })
     try {
       text = await readFile(filePath, 'utf8')
     } catch {
@@ -26,7 +26,7 @@ export async function runImport({ db, filePath, text, filename }, emit = () => {
   }
 
   await tick()
-  emit({ stage: 'parsing' })
+  await emit({ stage: 'parsing' })
   const t0 = Date.now()
   const parsed = parseCsv(text)
   if (!parsed.ok) throw new UserError(parsed.error)
@@ -36,13 +36,13 @@ export async function runImport({ db, filePath, text, filename }, emit = () => {
   parsed.events.forEach((e, i) => (e.id = base + i + 1))
 
   await tick()
-  emit({ stage: 'detecting' })
+  await emit({ stage: 'detecting' })
   const t1 = Date.now()
   const analysis = analyze(parsed.events, parsed.nonEmpty)
   const detectMs = Date.now() - t1
 
   await tick()
-  emit({ stage: 'saving' })
+  await emit({ stage: 'saving' })
   const t2 = Date.now()
   const { importId, alertIds } = db.saveImport({ filename: name, parsed, analysis })
   const saveMs = Date.now() - t2

@@ -2,9 +2,12 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
+import { MIN_STAGE_MS } from './config.js'
 import { runImport, UserError } from './importer.js'
 import { explainAlerts, generateExplanation, getOllamaStatus } from './llm.js'
 import { buildReportHtml } from './report.js'
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const int = (v, name) => {
   const n = Number(v)
@@ -61,9 +64,18 @@ export function registerIpc({ db, getWindow }) {
   async function doImport(filePath) {
     if (importing) throw new UserError('An import is already running.')
     importing = true
+    let shownAt = 0
+    const showStage = async (p) => {
+      const left = shownAt + MIN_STAGE_MS - Date.now()
+      if (left > 0) await sleep(left)
+      shownAt = Date.now()
+      send('import:stage', p)
+      await sleep(50) // let the window draw it before a heavy step blocks this process
+    }
     try {
-      const result = await runImport({ db, filePath }, (p) => send('import:stage', p))
-      send('import:stage', { stage: 'done' })
+      const result = await runImport({ db, filePath }, showStage)
+      await showStage({ stage: 'done' })
+      await sleep(500) // long enough to see the last step ticked
       startExplain(result.importId, db.pendingExplainIds(result.importId))
       return result
     } finally {
