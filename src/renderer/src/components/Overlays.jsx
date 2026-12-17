@@ -7,7 +7,7 @@ import ShinyText from '../reactbits/ShinyText/ShinyText.jsx'
 
 /** Full-window drop target: a CSV dropped anywhere starts an import. */
 export function DropOverlay() {
-  const { fg, accent } = useColors()
+  const { fg, shine } = useColors()
   const { startImport, toast, run } = useApp()
   const [over, setOver] = useState(false)
   const depth = useRef(0)
@@ -66,7 +66,7 @@ export function DropOverlay() {
       <div>
         <FileUp size={40} />
         <p className="hero-title">
-          <ShinyText text="Drop to analyse" color={fg} shineColor={accent} />
+          <ShinyText text="Drop to analyse" color={fg} shineColor={shine} />
         </p>
         <p className="muted">Everything is processed on this computer.</p>
       </div>

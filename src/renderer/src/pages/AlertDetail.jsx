@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bot, Check as Tick, FileText, Info, RotateCw } from 'lucide-react'
+import { Bot, Check as Tick, FileText, RotateCw } from 'lucide-react'
 import { RULE_BY_ID } from '@shared/ruleMeta.js'
 import { api } from '../lib/api.js'
 import { useApp } from '../state/AppState.jsx'
-import { SeverityBadge, StatusBadge } from '../components/common.jsx'
-import { Badge, Button, Card, Check, DataTable, Notice, Spinner } from '../components/ui.jsx'
+import { SeverityBadge } from '../components/common.jsx'
+import { Badge, Button, Card, Check, DataTable, Spinner } from '../components/ui.jsx'
 import { Rise, Skeleton } from '../components/motion.jsx'
 import { Textarea } from '@/components/base/textarea/textarea'
-import { fmtOffset, fmtRange, fmtStamp, fmtNum, ruleName, STATUS_LABEL } from '../lib/format.js'
+import {
+  fmtOffset,
+  fmtRange,
+  fmtStamp,
+  fmtStampShort,
+  fmtNum,
+  ruleName,
+  SEV,
+  STATUS_LABEL
+} from '../lib/format.js'
 
 const STEPS = ['new', 'investigating', 'resolved']
 
@@ -366,17 +375,27 @@ export function AlertDetail({ alertId, onStatus }) {
 
       {alert.incident != null && (
         <Rise order={2}>
-          <Notice icon={Info} title={`Part of incident ${alert.incident}`}>
-            These alerts share evidence or the same subject close in time:
-            <div className="row wrap" style={{ marginTop: 8 }}>
+          <Card
+            title={`Part of incident ${alert.incident}`}
+            description="Same evidence, or the same subject close in time"
+          >
+            <ul className="related">
               {related.map((r) => (
-                <Button key={r.id} size="sm" onClick={() => nav(`/alerts/${r.id}`)}>
-                  {r.ruleId}
-                  <StatusBadge status={r.status} />
-                </Button>
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    className={`related-item tone-${r.severity}`}
+                    onClick={() => nav(`/alerts/${r.id}`)}
+                  >
+                    <span className="sev-dot" role="img" aria-label={SEV[r.severity].label} />
+                    <span className="related-title">{r.title}</span>
+                    <span className="small muted nowrap">{fmtStampShort(r.firstT)}</span>
+                    <span className="small muted nowrap">{STATUS_LABEL[r.status]}</span>
+                  </button>
+                </li>
               ))}
-            </div>
-          </Notice>
+            </ul>
+          </Card>
         </Rise>
       )}
 

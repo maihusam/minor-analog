@@ -10,19 +10,11 @@ const list = (words) =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`
 
 function verdict(facts) {
-  const odd = facts.filter((f) => f.odd)
-  const names = list(odd.map((f) => f.label.toLowerCase()))
-  if (!odd.length)
-    return {
-      title: 'Nothing unusual in these checks',
-      text: 'The rule still matched, so read the evidence before closing it.'
-    }
-  return {
-    title: `${odd.length === facts.length ? 'No,' : 'Not entirely,'} ${odd.length} of ${facts.length} checks ${
-      odd.length === 1 ? 'is' : 'are'
-    } unusual`,
-    text: `Unusual ${names}.`
-  }
+  const odd = facts.filter((f) => f.odd).length
+  if (!odd) return 'Nothing unusual found'
+  return `${odd === facts.length ? 'No' : 'Partly'}, ${odd} of ${facts.length} ${
+    odd === 1 ? 'is' : 'are'
+  } unusual`
 }
 
 const HOURS_TITLE = {
@@ -96,22 +88,29 @@ export function AlertContext({ alertId, severity }) {
   const { scope, name, own, enough, facts, hours, alertHours } = data
   if (!enough)
     return (
-      <Card title="Is this normal?">
+      <Card>
+        <p className="muted">Is this normal?</p>
+        <h2 className="verdict">Too little to compare</h2>
         <p className="muted">
           This file has too few other events to say what is usual, so nothing is compared.
         </p>
       </Card>
     )
 
-  const result = verdict(facts)
+  const anyOdd = facts.some((f) => f.odd)
   return (
     <div className={`stack tone-${severity}`}>
       <Rise>
-        <Card title={scope === 'file' ? 'Is this normal?' : `Is this normal for ${name}?`}>
-          <div className="verdict" data-odd={facts.some((f) => f.odd) || undefined}>
-            <p className="verdict-title">{result.title}</p>
-            <p className="small">{result.text}</p>
-          </div>
+        <Card>
+          <p className="muted">
+            {scope === 'file' ? 'Is this normal?' : `Is this normal for ${name}?`}
+          </p>
+          <h2 className="verdict">{verdict(facts)}</h2>
+          {!anyOdd && (
+            <p className="small muted compare-note">
+              The rule still matched, so read the evidence before closing it.
+            </p>
+          )}
           {scope === 'everyone' && (
             <p className="small muted compare-note">
               {name} has {own ? `only ${plural(own, 'other event')}` : 'no other events'}, so this

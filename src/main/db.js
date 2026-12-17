@@ -504,7 +504,7 @@ export function openDb(path) {
       const related = a.incident
         ? plainAll(
             q(
-              `SELECT id, rule_id, severity, title, status FROM alerts
+              `SELECT id, rule_id, severity, title, status, first_t FROM alerts
                WHERE import_id = ? AND incident = ? AND id != ? ORDER BY first_t`
             ).all(a.import_id, a.incident, id)
           ).map((r) => ({
@@ -512,7 +512,8 @@ export function openDb(path) {
             ruleId: r.rule_id,
             severity: r.severity,
             title: r.title,
-            status: r.status
+            status: r.status,
+            firstT: r.first_t
           }))
         : []
       return { alert: alertRow(a), events, explanation, related }

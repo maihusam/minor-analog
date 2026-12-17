@@ -165,7 +165,12 @@ export function AppStateProvider({ children }) {
         setRun((r) => ({ ...r, phase: 'done', stage: 'done', result }))
         return result
       } catch (err) {
-        setRun((r) => ({ ...r, phase: 'error', error: err.message }))
+        // a file refused before its first stage must not carry the last file's name
+        setRun((r) => ({
+          ...(r.phase === 'running' ? r : IDLE),
+          phase: 'error',
+          error: err.message
+        }))
         return null
       } finally {
         busy.current = false

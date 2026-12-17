@@ -309,22 +309,30 @@ code {
   line-height: 1.2;
 }
 
-:where(.notice) {
-  --tone: var(--blue);
-}
-.notice {
+/* the other alerts of an incident */
+.related-item {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  align-items: baseline;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
 }
-.notice > svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--tone);
+.related li:last-child .related-item {
+  padding-bottom: 0;
+}
+.related-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 580;
+}
+.related-item:hover .related-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Board UI table */
@@ -454,7 +462,7 @@ code {
   margin-top: 1px;
   border: 1.5px solid var(--emph);
   border-radius: 6px;
-  color: #fff;
+  color: var(--bg);
   transition:
     background 0.15s,
     border-color 0.15s;
@@ -462,6 +470,9 @@ code {
 .check-box svg {
   width: 12px;
   height: 12px;
+}
+.check:not([data-selected]) .check-box svg {
+  visibility: hidden;
 }
 .check[data-selected] .check-box {
   border-color: var(--accent);
@@ -1286,20 +1297,12 @@ code {
   height: 14px;
 }
 
-.import-error {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-}
-.import-error-icon {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
+.import-error-file {
+  display: block;
   margin-bottom: 4px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--red) 14%, transparent);
-  color: var(--red);
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
 }

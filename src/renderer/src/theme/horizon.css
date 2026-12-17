@@ -63,7 +63,7 @@
 body {
   user-select: none;
 }
-:is(.detail, .notice, .import-error, td, code, input, textarea, [contenteditable]) {
+:is(.detail, .dialog-roomy, td, code, input, textarea, [contenteditable]) {
   user-select: text;
 }
 :is(.detail, td) :is(button, label, .seg) {
@@ -452,18 +452,12 @@ button.figure:disabled {
   margin-bottom: 14px;
 }
 .verdict {
-  margin-bottom: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.verdict[data-odd] {
-  border-color: color-mix(in srgb, var(--tone) 34%, transparent);
-  background: color-mix(in srgb, var(--tone) 10%, var(--panel));
-}
-.verdict-title {
-  font-size: 15px;
-  font-weight: 640;
+  margin: 4px 0 18px;
+  font-size: 29px;
+  font-weight: 660;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 .hours {
   display: grid;
@@ -530,12 +524,24 @@ button.figure:disabled {
   background: none;
   box-shadow: none;
 }
-.alerts-detail .notice {
-  margin: 22px 24px;
-}
-
-/* small windows: three columns leave the evidence table little room */
+/* small windows: three columns leave the tables little room */
 @media (max-width: 1240px) {
+  .compare tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .compare thead th:first-child {
+    display: none;
+  }
+  .compare tbody th {
+    grid-column: 1 / -1;
+    width: auto;
+    padding-bottom: 0;
+  }
+  .compare tbody td {
+    width: auto;
+    padding-top: 4px;
+  }
   .alerts-detail .evidence-detail {
     min-width: 108px;
   }

@@ -25,13 +25,12 @@ import { useColors } from '../theme/useColors.js'
 const cn = (...classes) => classes.filter(Boolean).join(' ')
 
 export function Card({ title, description, footer, small, children }) {
-  const { theme, accent } = useColors()
+  const { theme } = useColors()
   return (
     <SpotlightCard
       theme={theme}
-      spotlightColor={accent}
-      intensity={0.1}
-      borderGlow={0.5}
+      intensity={0} // no coloured light under the pointer: colour is kept for severity
+      borderGlow={0}
       className={small ? 'card card--small' : 'card'}
       style={{ '--spotlight-card-surface': 'var(--panel)' }}
     >
@@ -89,19 +88,6 @@ export function Spinner() {
       fontSize={1}
       color="var(--accent)"
     />
-  )
-}
-
-export function Notice({ tone = 'blue', icon: Icon, title, children, action }) {
-  return (
-    <div className={`notice tone-${tone}`} role={tone === 'red' ? 'alert' : 'status'}>
-      {Icon && <Icon size={18} />}
-      <div className="grow">
-        <p className="strong">{title}</p>
-        <div className="small">{children}</div>
-      </div>
-      {action}
-    </div>
   )
 }
 
