@@ -108,6 +108,22 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
     return [...map.values()]
   }, [data.alerts])
 
+  // A label is drawn only where it has room: when incidents are packed close together the
+  // later ones lose their label (their band still has a hover title) instead of overprinting.
+  const labelled = useMemo(() => {
+    const shown = new Set()
+    let free = -Infinity
+    for (const inc of [...incidents].sort((p, q) => p.a - q.a)) {
+      const x = geo.x(inc.a) - 1
+      const w = `Incident ${inc.id}`.length * 6.4
+      if (x >= free && x + w <= width - L.padR + 4) {
+        shown.add(inc.id)
+        free = x + w + 8
+      }
+    }
+    return shown
+  }, [incidents, geo, width, L])
+
   const laneHasAlerts = useMemo(() => new Set(data.alerts.map((a) => a.ruleId)), [data.alerts])
 
   const local = (e) => {
@@ -165,6 +181,7 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
             const x2 = Math.max(geo.x(inc.b) + 5, x1 + 12)
             return (
               <g key={inc.id}>
+                <title>Incident {inc.id}</title>
                 <rect
                   x={x1}
                   y={geo.top}
@@ -175,18 +192,6 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
                   strokeOpacity="0.35"
                   strokeDasharray="3 3"
                 />
-                {variant === 'full' && (
-                  <text
-                    x={x1 + 4}
-                    y={geo.top + 10}
-                    fontFamily="var(--font)"
-                    fontSize="11"
-                    fontWeight="600"
-                    fill={cv('blue.solid')}
-                  >
-                    Incident {inc.id}
-                  </text>
-                )}
               </g>
             )
           })}
@@ -239,6 +244,29 @@ export function Timeline({ data, variant = 'full', selectedId, onSelect, onZoom 
               </text>
             )}
           </g>
+
+          {/* incident names, above the bars; a halo keeps them readable over bars and band edges */}
+          {variant === 'full' &&
+            incidents
+              .filter((inc) => labelled.has(inc.id))
+              .map((inc) => (
+                <text
+                  key={inc.id}
+                  x={geo.x(inc.a) - 1}
+                  y={geo.top + 10}
+                  fontFamily="var(--font)"
+                  fontSize="11"
+                  fontWeight="600"
+                  fill={cv('blue.solid')}
+                  stroke="var(--panel)"
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                >
+                  Incident {inc.id}
+                </text>
+              ))}
 
           {/* lanes */}
           {LANES.map((id, i) => {
